@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IE204 객관식 드릴</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* Layout: 엔지니어링 노트 한 장처럼 가운데 한 열. 문제 카드만 떠 있는 물체, 나머지는 평평하게. */
+:root{
+  --bg:#F4F5F8; --surface:#FFFFFF; --fg:#1A1F2E; --muted:#596074; --line:#D9DDE7; --grid:#E7EAF1;
+  --ink:#2B46C4; --ink-soft:#E6EAFA; --good:#11785A; --good-soft:#E2F3EC; --bad:#BF352D; --bad-soft:#FBE8E6;
+  --exam:#7A4A00; --exam-soft:#FBF0DC; --def:#1F3A93;
+  --sans:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10131B; --surface:#171B26; --fg:#E5E8F1; --muted:#9AA1B6; --line:#2A3043; --grid:#1F2536;
+  --ink:#93A6FF; --ink-soft:#222A4C; --good:#4CC799; --good-soft:#12322A; --bad:#FF8077; --bad-soft:#3A1C1B;
+  --exam:#F0C066; --exam-soft:#352914; --def:#9DB2FF; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10131B; --surface:#171B26; --fg:#E5E8F1; --muted:#9AA1B6; --line:#2A3043; --grid:#1F2536;
+  --ink:#93A6FF; --ink-soft:#222A4C; --good:#4CC799; --good-soft:#12322A; --bad:#FF8077; --bad-soft:#3A1C1B;
+  --exam:#F0C066; --exam-soft:#352914; --def:#9DB2FF; color-scheme:dark}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;-webkit-font-smoothing:antialiased}
+.wrap{max-width:780px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+header{display:flex;flex-direction:column;gap:4px}
+.eyebrow{margin:0;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--muted)}
+h1{margin:0;font-size:28px;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:62ch}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column}
+.stat span{font-size:12px;color:var(--muted)}
+.stat b{font-family:var(--mono);font-weight:500;font-size:20px;font-variant-numeric:tabular-nums}
+.controls{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.row .lab{font-size:13px;color:var(--muted);min-width:3.2em}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 12px;font-size:13px;line-height:1.5}
+.chip.small{font-size:12px;padding:3px 10px}
+.chip[aria-pressed="true"]{background:var(--ink-soft);border-color:var(--ink);color:var(--ink);font-weight:500}
+.linkbtn{border:0;background:none;color:var(--ink);font-size:13px;padding:2px 0;text-decoration:underline;text-underline-offset:3px}
+#chRow{padding-left:calc(3.2em + 6px)}
+.count{font-size:12px;color:var(--muted);font-family:var(--mono)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{font-size:12px;font-weight:500;color:var(--ink);background:var(--ink-soft);border-radius:6px;padding:2px 8px}
+.srctag{font-size:12px;font-weight:500;border-radius:6px;padding:2px 8px;background:var(--grid);color:var(--fg)}
+.srctag[data-kind="기말"],.srctag[data-kind="중간"]{background:var(--exam-soft);color:var(--exam)}
+.srctag[data-kind="변형"]{background:var(--ink-soft);color:var(--ink);outline:1px dashed var(--ink);outline-offset:-1px}
+.cattag{font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;border:1px solid var(--line);color:var(--muted)}
+.cattag[data-cat="개념"]{color:var(--good);border-color:var(--good)}
+.num{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.stmt{margin:0;font-size:17px;line-height:1.75;font-weight:500;overflow-x:auto;min-width:0}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opts.ox{display:grid;grid-template-columns:1fr 1fr}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 14px;min-height:48px;min-width:0}
+.opt:hover{border-color:var(--ink)}
+.opt .key{font-family:var(--mono);font-weight:500;color:var(--muted);flex:none;line-height:1.75}
+.opt .txt{min-width:0;overflow-x:auto;line-height:1.75}
+.opts.ox .opt{justify-content:center;align-items:center;font-size:18px;font-weight:500}
+.opts.ox .opt .key{font-size:22px;color:inherit}
+.opt.is-right{background:var(--good-soft);border-color:var(--good)}
+.opt.is-right .key{color:var(--good)}
+.opt.is-wrong{background:var(--bad-soft);border-color:var(--bad)}
+.opt.is-wrong .key{color:var(--bad)}
+.done .opt{cursor:default}
+.done .opt:not(.is-right):not(.is-wrong){opacity:.5}
+.ghost{align-self:flex-start;border:1px solid var(--line);background:transparent;border-radius:8px;padding:6px 12px;font-size:14px}
+kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 4px;color:var(--muted);margin-left:6px}
+.hint{border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:15px;background-color:var(--surface);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:16px 16px;overflow-x:auto}
+.hint b{color:var(--ink)}
+.res{display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line);padding-top:16px;min-width:0}
+.verdict{margin:0;font-size:17px;font-weight:700}
+.verdict.ok{color:var(--good)} .verdict.no{color:var(--bad)}
+.exp{font-size:15px;line-height:1.8;overflow-x:auto;min-width:0}
+.exs+.exs{margin-top:12px}
+.exs h6{margin:0 0 2px;font-size:12.5px;font-weight:700;color:var(--ink);letter-spacing:.02em}
+.srcbtn{font:500 13px/1.5 var(--sans);background:var(--ink-soft);color:var(--ink);border:1px solid transparent;border-radius:6px;padding:2px 8px;cursor:pointer;text-align:left;display:inline-flex;gap:8px;align-items:baseline;max-width:100%}
+.srcbtn i{font-style:normal;font-size:11.5px;font-weight:700;white-space:nowrap;border-left:1px solid currentColor;padding-left:8px;opacity:.85}
+.srcbtn:hover,.srcbtn[aria-expanded="true"]{border-color:var(--ink)}
+.notebox{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--bg);display:flex;flex-direction:column;gap:14px;min-width:0}
+.nhead{margin:0;font-size:12px;color:var(--muted)}
+.nblk{min-width:0;font-size:14.5px;line-height:1.75;overflow-x:auto}
+.nblk header{display:flex;justify-content:space-between;align-items:baseline;gap:4px 10px;flex-wrap:wrap;margin-bottom:4px}
+.nblk header small{color:var(--muted);font-size:11.5px}
+.nblk p{margin:.35em 0}
+.nblk h5{margin:.7em 0 .2em;font-size:13.5px}
+.nblk ol,.nblk ul{margin:.3em 0;padding-left:1.5em}
+.nblk ul.desc{list-style:none;padding-left:.2em}
+.nbox{border-left:3px solid var(--good);background:var(--surface);border-radius:4px;padding:4px 12px;margin:.3em 0}
+.nbox.ndefbox{border-left-color:var(--def)}
+.nmemo{font-size:13px;background:var(--exam-soft);border-left:3px solid var(--exam);padding:4px 10px;margin:.4em 0;border-radius:2px}
+.nmemo b{color:var(--exam);margin-right:4px}
+.nkey{border:1px solid var(--bad);border-radius:6px;padding:4px 10px;margin:.3em 0}
+.nans{display:block;text-align:right;font-size:12.5px;color:var(--muted)}
+.nfig{color:var(--muted);font-size:12.5px}
+.nqed{float:right;font-size:12px}
+.ntab{overflow-x:auto;margin:.4em 0}
+.ntab table{border-collapse:collapse;font-size:13px}
+.ntab td{border-top:1px solid var(--line);padding:3px 8px;text-align:center;white-space:nowrap}
+.ntab td.ncap{border-top:0;text-align:left;font-size:12.5px}
+.nblk a{color:var(--ink)}
+.src{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;font-size:13px}
+.src span{font-weight:700;color:var(--muted);min-width:2.5em}
+.src code{font-family:var(--sans);font-size:13px;background:var(--ink-soft);color:var(--ink);border-radius:6px;padding:2px 8px}
+details.more summary{cursor:pointer;font-size:14px;color:var(--ink)}
+details.more[open] summary{margin-bottom:10px}
+.nextrow{display:flex;justify-content:flex-end;align-items:center;gap:16px;flex-wrap:wrap}
+.fbadge{font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;background:var(--exam-soft);color:var(--exam)}
+.follow{border-left:3px solid var(--ink);background:var(--bg);border-radius:4px 10px 10px 4px;padding:10px 14px}
+.fhead{margin:0;font-size:14px;font-weight:700;color:var(--ink)}
+.follow ol{margin:4px 0 0;padding-left:1.4em;font-size:14px}
+.follow small{color:var(--muted);font-size:12px;margin-left:6px}
+.fsum{margin:0;font-size:14.5px;font-weight:700;color:var(--ink)}
+.primary{background:var(--ink);color:var(--surface);border:0;border-radius:10px;padding:10px 18px;font-weight:500}
+.primary kbd{color:var(--surface);border-color:currentColor;opacity:.8}
+.empty{color:var(--muted);font-weight:400}
+.wrong{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+.wrong summary{cursor:pointer;font-weight:500}
+.wrong ul{list-style:none;margin:12px 0;padding:0}
+.wrong li{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:10px 0}
+.wrong li p{margin:0;font-size:14px;min-width:0}
+.wrong li small{display:block;color:var(--muted);font-family:var(--mono);font-size:12px}
+.wrong li button{flex:none;border:1px solid var(--line);background:transparent;border-radius:8px;padding:4px 10px;font-size:13px}
+.danger{border:1px solid var(--line);background:transparent;border-radius:8px;padding:4px 10px;font-size:13px;color:var(--bad)}
+.keys{margin:0;font-size:12px;color:var(--muted);text-align:center}
+mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden;max-width:100%;margin:.6em 0!important}
+@media (max-width:540px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:16px}.stmt{font-size:16px}#chRow{padding-left:0}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <p class="eyebrow">IE204 공학수학2 · 기출 · probsol · 강의노트 · 유사 변형</p>
+    <h1>IE204 객관식 드릴</h1>
+    <p class="lede">기출과 연습문제를 객관식으로 바꿔 랜덤으로 끝없이 내요. '유사 변형'은 기출 유형의 숫자를 매번 새로 바꿔 내는 문제예요. 틀리면 단계별 풀이와 출처가 바로 나오고, 같은 단원·같은 개념의 비슷한 문제 3개가 이어서 나와요. 틀린 문제는 나중에도 더 자주 다시 나와요.</p>
+  </header>
+
+  <section class="stats" aria-label="기록">
+    <div class="stat"><span>이번에 푼 문제</span><b id="stSolved">0</b></div>
+    <div class="stat"><span>정답률</span><b id="stRate">–</b></div>
+    <div class="stat"><span>연속 정답</span><b id="stStreak">0</b></div>
+    <div class="stat"><span>오답 노트</span><b id="stWrong">0</b></div>
+  </section>
+
+  <section class="controls" aria-label="출제 범위">
+    <div class="row" id="catRow"><span class="lab">유형</span></div>
+    <div class="row" id="kindRow"><span class="lab">출처</span></div>
+    <div class="row" id="scopeRow"><span class="lab">범위</span><button type="button" class="linkbtn" id="chToggle">단원 하나씩 고르기</button></div>
+    <div class="row" id="chRow" hidden></div>
+    <div class="row" id="modeRow"><span class="lab">출제</span></div>
+    <div class="row" id="followRow"><span class="lab">틀리면</span></div>
+    <span class="count" id="poolCount"></span>
+  </section>
+
+  <article class="card" id="card" aria-live="polite">
+    <div class="meta"><span class="cattag" id="catTag"></span><span class="tag" id="tag"></span><span class="srctag" id="srcTag"></span><span class="fbadge" id="fBadge" hidden></span><span class="num" id="num"></span></div>
+    <div class="stmt" id="stmt"></div>
+    <div class="opts" id="opts"></div>
+    <button id="hintBtn" class="ghost" type="button">힌트 보기<kbd>H</kbd></button>
+    <div id="hint" class="hint" hidden><b>힌트</b> <span id="hintTxt"></span></div>
+    <div id="res" class="res" hidden></div>
+    <div class="nextrow" id="nextRow" hidden><button id="skipFollow" class="linkbtn" type="button" hidden>유사문제 건너뛰기</button><button id="next" class="primary" type="button"><span id="nextLbl">다음 문제</span><kbd>Enter</kbd></button></div>
+  </article>
+
+  <details class="wrong" id="wrongBox">
+    <summary>오답 노트 <span id="wrongN">0</span>문항</summary>
+    <ul id="wrongList"></ul>
+    <button id="reset" class="danger" type="button">기록 초기화</button>
+  </details>
+  <p class="keys">단축키: 1–4 보기 선택 · OX 문제는 O / X · H 힌트 · Enter 다음 문제</p>
+</main>
+
+<script>
+window.MathJax = {
+  tex: { inlineMath: [["$", "$"]], displayMath: [["$$", "$$"]], processEscapes: true,
+    macros: { vb: ["\\mathbf{#1}", 1], bmat: ["\\begin{bmatrix}#1\\end{bmatrix}", 1], R: "\\mathbb{R}", Pp: "\\mathbb{P}",
+      V: "\\mathcal{V}", Hs: "\\mathcal{H}", W: "\\mathcal{W}", B: "\\mathcal{B}", Cc: "\\mathcal{C}", E: "\\mathcal{E}",
+      CA: "\\mathbf{C}", RA: "\\mathbf{R}", NA: "\\mathbf{N}", Span: "\\operatorname{Span}", Col: "\\operatorname{Col}",
+      Row: "\\operatorname{Row}", Nul: "\\operatorname{Nul}", rank: "\\operatorname{rank}", tr: "\\operatorname{tr}",
+      proj: "\\operatorname{proj}", dist: "\\operatorname{dist}", Cn: "\\mathbb{C}" } },
+  svg: { fontCache: "global" },
+  options: { enableMenu: false }
+};
+</script>
+<!-- DATA:BEGIN -->
+<script src="data/_helpers.js"></script>
+<script src="data/ch1-3.js"></script>
+<script src="data/ch45-solve.js"></script>
+<script src="data/ch6.js"></script>
+<script src="data/ch7.js"></script>
+<script src="data/ch8-9.js"></script>
+<script src="data/concept-ch45.js"></script>
+<script src="data/final-2021.js"></script>
+<script src="data/final-2022.js"></script>
+<script src="data/final-2023.js"></script>
+<script src="data/final-2024.js"></script>
+<script src="data/final-2025.js"></script>
+<script src="data/mid-2021.js"></script>
+<script src="data/mid-2022.js"></script>
+<script src="data/mid-2023.js"></script>
+<script src="data/mid-2024.js"></script>
+<script src="data/mid-2025.js"></script>
+<script src="data/notes-kr.js"></script>
+<script src="data/probsol-2.js"></script>
+<script src="data/probsol-3.js"></script>
+<script src="data/probsol.js"></script>
+<script src="data/variants.js"></script>
+<script src="data/x-ch1-3.js"></script>
+<script src="data/x-ch45-solve.js"></script>
+<script src="data/x-ch6.js"></script>
+<script src="data/x-ch7.js"></script>
+<script src="data/x-ch8-9.js"></script>
+<script src="data/x-concept-ch45.js"></script>
+<script src="data/x-final-2021.js"></script>
+<script src="data/x-final-2022.js"></script>
+<script src="data/x-final-2023.js"></script>
+<script src="data/x-final-2024.js"></script>
+<script src="data/x-final-2025.js"></script>
+<script src="data/x-mid-2021.js"></script>
+<script src="data/x-mid-2022-23.js"></script>
+<script src="data/x-mid-2024-25.js"></script>
+<script src="data/x-probsol-2.js"></script>
+<script src="data/x-probsol-3.js"></script>
+<script src="data/x-probsol.js"></script>
+<!-- DATA:END -->
+<script src="similar.js"></script>
+<script src="app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+</body>
+</html>
