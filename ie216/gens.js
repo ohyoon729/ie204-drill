@@ -20,7 +20,9 @@
   }
   function num(q, ans, unit) { q.t = 'num'; q.a = fix(ans); q.tol = 0.001; q.unit = unit || ''; return q; }
   const coin = () => Math.random() < 0.5;
-  const Z = [[95.44, 2], [99.74, 3]];
+  // slide z values (95% 1.96, 99% 2.58, 90% 1.65) plus round ones (2, 3)
+  const ZA = [[95, 1.96], [95, 1.96], [99, 2.58], [90, 1.65], [95.44, 2], [99.74, 3]];
+  const EZ = { 1.96: [0.049, 0.098, 0.07, 0.14], 2.58: [0.043, 0.086, 0.129], 1.65: [0.033, 0.055, 0.165], 2: [0.04, 0.05, 0.1], 3: [0.05, 0.06, 0.1] };
 
   const GEN = [
   // ---------------- L03 ----------------
@@ -192,13 +194,14 @@
   } },
   // ---------------- L08 ----------------
   { u: 'L08', p: 77, s: '관찰할 사이클 수', f() {
-    const z = pick(Z), k = ri(3, 10);
-    if (coin()) { const a = pick([0.05, 0.1]); const d = draw(() => { const xb = pick([2, 4, 5, 6, 8, 10]); return { xb, s: fix(k * a * xb / z[1]) }; }, d => isStep(d.s, 0.1) && d.s > 0);
-      if (!isStep(d.s, 0.1)) return this.f();
-      return num({ q: `Mean task time x̄ = ${d.xb} min, standard deviation s = ${d.s} min. Desired confidence ${z[0]}% (z = ${z[1]}). How many observations are needed if the desired maximum error is <b>±${a * 100}% of the sample mean</b>?`,
-        qk: `평균 작업 시간 x̄ = ${d.xb}분, 표준편차 s = ${d.s}분, 신뢰 수준 ${z[0]}% (z = ${z[1]})에서 최대 오차를 표본 평균의 <b>±${a * 100}%</b>로 하려면 몇 번 관찰해야 하는가?`,
-        x: `n = (z·s ÷ (a·x̄))² = (${z[1]} × ${d.s} ÷ (${a} × ${d.xb}))² = (${f(z[1] * d.s)} ÷ ${f(a * d.xb)})² = ${k}² = <b>${k * k}</b>` }, k * k, 'times'); }
-    const e = pick([0.1, 0.2, 0.25, 0.5]); const s = fix(k * e / z[1]); if (!isStep(s, 0.05)) return this.f();
+    // z·s ÷ e (or z·s ÷ a·x̄) is built to be a whole number k, so n = k² by hand — also with z = 1.96, 2.58, 1.65
+    const z = pick(ZA), k = ri(3, 10), s = pick([0.5, 1, 1.5, 2, 2.5, 3]);
+    if (coin()) { const a = pick([0.05, 0.1]), xb = fix(z[1] * s / (k * a));
+      if (!isStep(xb, 0.1) || xb < 2 || xb > 15) return this.f();
+      return num({ q: `Mean task time x̄ = ${xb} min, standard deviation s = ${s} min. Desired confidence ${z[0]}% (z = ${z[1]}). How many observations are needed if the desired maximum error is <b>±${a * 100}% of the sample mean</b>?`,
+        qk: `평균 작업 시간 x̄ = ${xb}분, 표준편차 s = ${s}분, 신뢰 수준 ${z[0]}% (z = ${z[1]})에서 최대 오차를 표본 평균의 <b>±${a * 100}%</b>로 하려면 몇 번 관찰해야 하는가?`,
+        x: `n = (z·s ÷ (a·x̄))² = (${z[1]} × ${s} ÷ (${a} × ${xb}))² = (${f(z[1] * s)} ÷ ${f(a * xb)})² = ${k}² = <b>${k * k}</b>` }, k * k, 'times'); }
+    const e = fix(z[1] * s / k); if (!isStep(e, 0.001) || e < 0.05 || e > 1) return this.f();
     return num({ q: `Standard deviation s = ${s} min. Desired confidence ${z[0]}% (z = ${z[1]}). How many observations are needed if the desired maximum error is <b>${e} minute</b>?`,
       qk: `표준편차 s = ${s}분, 신뢰 수준 ${z[0]}% (z = ${z[1]})에서 최대 오차를 <b>${e}분</b>으로 하려면 몇 번 관찰해야 하는가?`,
       x: `n = (z·s ÷ e)² = (${z[1]} × ${s} ÷ ${e})² = (${f(z[1] * s)} ÷ ${e})² = ${k}² = <b>${k * k}</b>` }, k * k, 'times');
@@ -216,12 +219,13 @@
     return coin() ? num(q, ans, 'min') : mc(q, ans, askNT ? [d.OT, d.OT * d.AF, d.OT + d.PR] : [d.OT * d.AF, d.NT, d.NT * (d.day ? 1 + d.A : 1 / (1 - d.A))], x => f(Math.round(x * 100) / 100) + ' min');
   } },
   { u: 'L08', p: 86, s: '워크 샘플링 표본 크기', f() {
-    const z = pick(Z), e = pick([0.05, 0.1]), p = pick([0.1, 0.2, 0.4, 0.5]), m = pick([20, 40]), k = fix(p * m);
-    const n = fix((z[1] / e) ** 2 * p * (1 - p));
+    // e is picked so z ÷ e is a whole number, and n = (z/e)² p(1 − p) comes out exact
+    const z = pick(ZA), e = pick(EZ[z[1]]), p = pick([0.1, 0.2, 0.4, 0.5]), m = pick([20, 40]), k = fix(p * m), r = fix(z[1] / e);
+    const n = fix(r * r * p * (1 - p));
     if (!Number.isInteger(n) || !Number.isInteger(k)) return this.f();
     return num({ q: `Loading occurred in <b>${k}</b> of ${m} random observations. z = ${z[1]} (${z[0]}% confidence), e = ±${e} (percentage points, not % of p). What sample size n is required?`,
       qk: `${m}번 무작위 관찰 중 적재 활동이 <b>${k}번</b> 관찰되었다. 신뢰 수준 ${z[0]}% (z = ${z[1]}), 허용 오차 e = ±${e}(%포인트)일 때 필요한 표본 크기 n은?`,
-      x: `p = ${k} ÷ ${m} = ${p}<br>n = (z/e)² p(1 − p) = (${z[1]} ÷ ${e})² × ${p} × ${f(1 - p)} = ${f((z[1] / e) ** 2)} × ${f(p * (1 - p))} = <b>${f(n)}</b><br>${n > m ? `이미 ${m}번 관찰했으므로 ${n - m}번 더 관찰해야 한다.` : '현재 관찰 수로 충분하다.'}` }, n, 'times');
+      x: `p = ${k} ÷ ${m} = ${p}<br>n = (z/e)² p(1 − p) = (${z[1]} ÷ ${e})² × ${p} × ${f(1 - p)} = ${r}² × ${f(p * (1 - p))} = ${f(r * r)} × ${f(p * (1 - p))} = <b>${f(n)}</b><br>${n > m ? `이미 ${m}번 관찰했으므로 ${n - m}번 더 관찰해야 한다.` : '현재 관찰 수로 충분하다.'}` }, n, 'times');
   } },
   // ---------------- L09 ----------------
   { u: 'L09', p: 97, s: '입지 비용-조업도 분석', f() {
