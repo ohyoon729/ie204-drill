@@ -27,6 +27,9 @@
   let chs = new Set(store.chs || presentCh);
   let cats = new Set(store.cats || CATS.map((c) => c[0]));
   let mode = store.mode || "mix";
+  /* 푼 문제: all = 다시 내기, noRight = 맞힌 문제 빼기, fresh = 처음 보는 문제만. skipped = 이번에 넘긴 문제 */
+  let seenMode = store.seen || "all";
+  const skipped = new Set();
   let cur = null, order = [], answered = false, hintOpen = false, recent = [], sess = { n: 0, ok: 0 };
   /* 틀리면 유사문제: follow = { from, list, pos(다음에 낼 순번), ok }, curFollow = 지금 문제가 몇 번째 유사문제인지(아니면 0) */
   const SIM = window.Similar ? window.Similar(BANK) : null;
@@ -48,11 +51,17 @@
   }
 
   /* ---------- 출제 ---------- */
+  function seenOK(q) {
+    const s = stat(q.id);
+    if (seenMode === "fresh") return s.r + s.w === 0;
+    if (seenMode === "noRight") return s.r === 0;
+    return true;
+  }
   function pool() {
-    return BANK.filter((q) => cats.has(q.cat) && kinds.has(q.kind) && chs.has(q.ch) && (mode !== "wrong" || weak(q.id)));
+    return BANK.filter((q) => cats.has(q.cat) && kinds.has(q.kind) && chs.has(q.ch) && (mode !== "wrong" || weak(q.id)) && seenOK(q));
   }
   function pick() {
-    const p = pool();
+    const p0 = pool(), p1 = p0.filter((q) => !skipped.has(q.id)), p = p1.length ? p1 : p0;
     if (!p.length) return null;
     const avoid = new Set(recent.slice(-Math.min(8, p.length - 1)));
     const c = p.filter((q) => !avoid.has(q.id));
@@ -84,8 +93,10 @@
       $("tag").textContent = ""; $("srcTag").textContent = ""; $("catTag").textContent = ""; $("num").textContent = "";
       $("stmt").innerHTML = '<span class="empty">' + (mode === "wrong"
         ? "오답 노트가 비어 있어요. 출제 방식을 '섞어서'로 바꿔 풀어 보세요."
+        : seenMode !== "all"
+        ? "이 범위에서 아직 안 푼 문제를 다 풀었어요. 범위의 '푼 문제'를 '다시 내기'로 바꾸면 처음부터 다시 나와요."
         : "조건에 맞는 문제가 없어요. 출처나 단원을 하나 이상 켜 주세요.") + "</span>";
-      $("opts").innerHTML = ""; $("hintBtn").hidden = true;
+      $("opts").innerHTML = ""; $("hintBtn").hidden = true; $("skipBtn").hidden = true;
       return;
     }
     const s = stat(q.id);
@@ -101,6 +112,7 @@
     $("opts").innerHTML = order.map((oi, k) =>
       `<button type="button" class="opt" data-k="${k}"><span class="key">${q.type === "ox" ? (k ? "X" : "O") : LETTERS[k]}</span><span class="txt">${q.type === "ox" ? (k ? "거짓" : "참") : fmt(q.o[oi])}</span></button>`).join("");
     $("hintBtn").hidden = !q.h;
+    $("skipBtn").hidden = !(s.r + s.w);
     $("hintBtn").firstChild.textContent = "힌트 보기";
     $("hintTxt").innerHTML = fmt(q.h || "");
     $("fBadge").hidden = !curFollow;
@@ -182,6 +194,12 @@
   function next() {
     if (followLeft()) { curFollow = ++follow.pos; show(follow.list[curFollow - 1]); return; }
     stopFollow(); show(pick());
+  }
+  /* 이미 푼 문제를 기록 없이 넘긴다. 이번에 넘긴 문제는 다른 문제가 남아 있는 동안 다시 안 나온다 */
+  function skip() {
+    if (!cur || answered || $("skipBtn").hidden) return;
+    skipped.add(cur.id);
+    next();
   }
 
   /* ---------- 근거 → 4~9장 한국어 교재 ---------- */
@@ -275,7 +293,7 @@
     b.type = "button"; b.className = "chip" + (extra ? " " + extra : ""); b.textContent = label;
     b.setAttribute("aria-pressed", pressed); b.onclick = onclick; return b;
   }
-  function persist() { store.kinds = [...kinds]; store.chs = [...chs]; store.cats = [...cats]; store.mode = mode; save(); }
+  function persist() { store.kinds = [...kinds]; store.chs = [...chs]; store.cats = [...cats]; store.mode = mode; store.seen = seenMode; save(); }
   function refilter() { persist(); renderFilters(); renderStats(); if (!answered || !cur) { stopFollow(); next(); } }
   function renderFilters() {
     const tr = $("catRow"); tr.querySelectorAll(".chip").forEach((c) => c.remove());
@@ -302,6 +320,9 @@
     const mr = $("modeRow"); mr.querySelectorAll(".chip").forEach((c) => c.remove());
     [["mix", "섞어서"], ["focus", "오답 위주"], ["wrong", "오답만"]].forEach(([k, label]) =>
       mr.appendChild(chip(label, mode === k, () => { mode = k; refilter(); })));
+    const vr = $("seenRow"); vr.querySelectorAll(".chip").forEach((c) => c.remove());
+    [["all", "다시 내기"], ["noRight", "맞힌 문제 빼기"], ["fresh", "처음 보는 문제만"]].forEach(([k, label]) =>
+      vr.appendChild(chip(label, seenMode === k, () => { seenMode = k; refilter(); })));
     const fr = $("followRow"); fr.querySelectorAll(".chip").forEach((c) => c.remove());
     [[true, `유사문제 ${FOLLOW_N}개 이어서`], [false, "바로 다음 문제"]].forEach(([on, label]) =>
       fr.appendChild(chip(label, followOn === on, () => {
@@ -315,6 +336,7 @@
   $("opts").addEventListener("click", (e) => { const b = e.target.closest(".opt"); if (b) answer(+b.dataset.k); });
   $("hintBtn").onclick = toggleHint;
   $("next").onclick = next;
+  $("skipBtn").onclick = skip;
   $("skipFollow").onclick = () => { stopFollow(); next(); };
   $("wrongList").onclick = (e) => {
     const b = e.target.closest("button[data-id]"); if (!b) return;
@@ -334,6 +356,7 @@
     if (!answered && cur) {
       if (cur.type === "ox" && (k === "o" || k === "x")) { e.preventDefault(); answer(k === "o" ? 0 : 1); return; }
       if (/^[1-5]$/.test(k)) { e.preventDefault(); answer(+k - 1); return; }
+      if ((k === "s" || k === "ㄴ") && !$("skipBtn").hidden) { e.preventDefault(); skip(); return; }
     }
     if (k === "h") toggleHint();
     else if (answered && k === "enter") { e.preventDefault(); next(); }

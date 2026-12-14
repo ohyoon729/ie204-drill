@@ -96,6 +96,10 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .done .opt{cursor:default}
 .done .opt:not(.is-right):not(.is-wrong){opacity:.5}
 .ghost{align-self:flex-start;border:0;background:none;color:var(--ink);padding:4px 0;min-height:32px;font-size:14px}
+.tools{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center}
+.tools:not(:has(button:not([hidden]))){display:none}
+.ghost.skip{color:var(--muted)}
+.ghost.skip:hover{color:var(--ink)}
 kbd{font:600 11px/1.4 var(--sans);border:1px solid var(--line);border-radius:5px;padding:0 5px;color:var(--muted);margin-left:6px}
 .hint{background:var(--grid);border-radius:14px;padding:12px 16px;font-size:15px;overflow-x:auto}
 .hint b{color:var(--ink)}
@@ -194,6 +198,7 @@ mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden;max-width:100%;m
     <div class="row" id="scopeRow"><span class="lab">범위</span><button type="button" class="linkbtn" id="chToggle">단원 하나씩 고르기</button></div>
     <div class="row" id="chRow" hidden></div>
     <div class="row" id="modeRow"><span class="lab">출제</span></div>
+    <div class="row" id="seenRow"><span class="lab">푼 문제</span></div>
     <div class="row" id="followRow"><span class="lab">틀리면</span></div>
     <span class="count" id="poolCount"></span>
   </section>
@@ -202,7 +207,7 @@ mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden;max-width:100%;m
     <div class="meta"><span class="cattag" id="catTag"></span><span class="tag" id="tag"></span><span class="srctag" id="srcTag"></span><span class="fbadge" id="fBadge" hidden></span><span class="num" id="num"></span></div>
     <div class="stmt" id="stmt"></div>
     <div class="opts" id="opts"></div>
-    <button id="hintBtn" class="ghost" type="button">힌트 보기<kbd>H</kbd></button>
+    <div class="tools"><button id="hintBtn" class="ghost" type="button">힌트 보기<kbd>H</kbd></button><button id="skipBtn" class="ghost skip" type="button" hidden>이미 푼 문제 · 넘기기<kbd>S</kbd></button></div>
     <div id="hint" class="hint" hidden><b>힌트</b> <span id="hintTxt"></span></div>
     <div id="res" class="res" hidden></div>
     <div class="nextrow" id="nextRow" hidden><button id="skipFollow" class="linkbtn" type="button" hidden>유사문제 건너뛰기</button><button id="next" class="primary" type="button"><span id="nextLbl">다음 문제</span><kbd>Enter</kbd></button></div>
@@ -213,7 +218,7 @@ mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden;max-width:100%;m
     <ul id="wrongList"></ul>
     <button id="reset" class="danger" type="button">기록 초기화</button>
   </details>
-  <p class="keys">단축키 · 1–4 보기 선택 · O·X 선택 · H 힌트 · Enter 다음 문제</p>
+  <p class="keys">단축키 · 1–4 보기 선택 · O·X 선택 · H 힌트 · S 푼 문제 넘기기 · Enter 다음 문제</p>
 </main>
 
 <script>
