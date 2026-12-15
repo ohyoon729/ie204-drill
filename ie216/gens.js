@@ -65,12 +65,6 @@
     const wr = which === 'MSE' ? [sum(d.sq) / n, d.MAD, sum(d.sq)] : which === 'MAD' ? [sum(d.ab) / (n - 1), Math.abs(sum(d.e)) / n, sum(d.ab)] : [sum(d.pc) / (n - 1), d.MAD, sum(d.pc)];
     return mc(q, ans, wr, x => f(Math.round(x * 100) / 100) + (which === 'MAPE' ? '%' : ''));
   } },
-  { u: 'L04', p: 14, s: '나이브 예측', f() {
-    const a = [ri(90, 120)]; a.push(a[0] + ri(-8, 8)); a.push(a[1] + ri(-8, 8));
-    const q = { q: 'The series is read as stable. What is the naive forecast for <b>period 4</b>?', qk: '시계열을 안정적인 것으로 볼 때, 나이브 예측으로 구한 <b>4기</b>의 예측값은?',
-      tbl: { h: ['Period', 'Actual'], r: a.map((v, i) => [i + 1, v]).concat([[4, '?']]) }, x: `나이브 예측은 직전 기간의 값을 그대로 사용한다: F₄ = A₃ = <b>${a[2]}</b>` };
-    return mc(q, a[2], [a[1], a[0], a[2] + (a[2] - a[1])], x => String(x));
-  } },
   { u: 'L04', p: 18, s: '이동평균 (MA)', f() {
     const a = draw(() => Array.from({ length: 5 }, () => ri(90, 120) * 10), a => (a[2] + a[3] + a[4]) % 30 === 0 && (a[0] + a[1] + a[2]) % 30 === 0);
     const ans = (a[2] + a[3] + a[4]) / 3;
@@ -110,15 +104,6 @@
       tbl: { h: ['t', 'y'], r: t.map((x, i) => [x, y[i]]) },
       x: `n = 5, Σt = 15, Σt² = 55, Σy = ${Sy}, Σty = ${Sty}<br>b = (nΣty − ΣtΣy) ÷ (nΣt² − (Σt)²) = (${5 * Sty} − ${15 * Sy}) ÷ (275 − 225) = ${5 * Sty - 15 * Sy} ÷ 50 = ${f(b)}<br>a = (Σy − bΣt) ÷ n = (${Sy} − ${f(b)} × 15) ÷ 5 = ${f(a)}<br>${askB ? `정답 <b>b = ${f(b)}</b>` : `F${T} = ${f(a)} + ${f(b)} × ${T} = <b>${f(ans)}</b>`}` };
     return askB ? (coin() ? num(q, b) : mc(q, b, [b + 1, b - 1, b * 2], f)) : num(q, ans);
-  } },
-  { u: 'L04', p: 30, s: '계절지수 활용', f() {
-    const SR = pick([0.8, 0.9, 1.1, 1.2, 1.25, 1.5]), de = coin();
-    const base = draw(() => ri(4, 18) * 50, x => Number.isInteger(fix(x * SR)));
-    const v = de ? fix(base * SR) : base, ans = de ? base : fix(base * SR);
-    const q = { q: de ? `Actual demand in a quarter is <b>${v}</b> and its seasonal relative is <b>${SR}</b>. What is the deseasonalized value?` : `The trend estimate for next quarter is <b>${v}</b> and its seasonal relative is <b>${SR}</b>. What is the seasonally adjusted forecast?`,
-      qk: de ? `어느 분기의 실제 수요가 <b>${v}</b>, 그 분기의 계절지수가 <b>${SR}</b>이다. 계절성을 제거한 값은?` : `다음 분기의 추세 추정치가 <b>${v}</b>, 해당 분기 계절지수가 <b>${SR}</b>이다. 계절조정 예측값은?`,
-      x: de ? `계절성 제거: 데이터 ÷ 계절지수 = ${v} ÷ ${SR} = <b>${f(ans)}</b>` : `계절조정 예측값 = 추세 추정치 × 계절지수 = ${v} × ${SR} = <b>${f(ans)}</b>` };
-    return mc(q, ans, [de ? v * SR : v / SR, v, v + (SR - 1) * 100].map(x => Math.round(x)), f);
   } },
   // ---------------- L06 ----------------
   { u: 'L06', p: 40, s: '가동률과 효율', f() {
@@ -312,6 +297,36 @@
     if (!mw.length) return this.f();
     const j = pick(mw), atp = mps[j] - sum(Or.slice(j, nextM(j)));
     return num({ q: `${lead} What is the <b>ATP in week ${j + 1}</b> (a week with an MPS)?`, qk: `${leadK} MPS가 계획된 <b>${j + 1}주차의 ATP</b>는?`, tbl, x: base + `ATP = MPS − (다음 MPS 전까지의 주문), 누적하지 않는다: ${mps[j]} − (${Or.slice(j, nextM(j)).join(' + ') || 0}) = <b>${atp}</b>` }, atp);
+  } },
+  { u: 'L10', p: 144, s: '누적 ATP (ATP-C·ATP-CL)', f() {
+    // MPS row is given (kept as is); a later MPS week is over-promised, so its discrete ATP is negative
+    const d = draw(() => {
+      const beg = pick([50, 60, 70]), L = pick([60, 70, 80]), mw = pick([[2, 4, 6, 7], [2, 4, 6], [1, 4, 6, 7], [2, 5, 7]]);
+      const o = Array(8).fill(0);
+      for (let i = 0; i < mw[0]; i++) o[i] = i === 0 ? ri(3, 7) * 5 : ri(2, 4) * 5;
+      const nx = j => { const n = mw.find(k => k > j); return n === undefined ? 8 : n; };
+      mw.forEach((j, t) => { if (t === 1) return; o[j] = ri(1, 3) * 5; if (j + 1 < nx(j)) o[j + 1] = ri(0, 2) * 5; });
+      const sh = pick([10, 15, 20, 25, 30]); o[mw[1]] = L + sh;
+      const mps = Array(8).fill(0); mw.forEach(j => mps[j] = L);
+      const dis = Array(8).fill(null); dis[0] = beg - sum(o.slice(0, mw[0])); mw.forEach(j => dis[j] = L - sum(o.slice(j, nx(j))));
+      const cum = a => { let r = 0; return a.map(v => (r += v || 0)); };
+      const cl = dis.slice();
+      for (let j = 7; j >= 0; j--) if (cl[j] !== null && cl[j] < 0) { let need = -cl[j]; cl[j] = 0; for (let i = j - 1; i >= 0 && need > 0; i--) if (cl[i] > 0) { const t = Math.min(cl[i], need); cl[i] -= t; need -= t; } }
+      return { beg, L, mw, o, mps, dis, sh, C: cum(dis), CL: cum(cl), cl };
+    }, d => d.dis[0] > 0 && d.dis[d.mw[0]] >= d.sh);
+    const { beg, mw, o, mps, dis, C, CL, sh } = d, w2 = mw[1];
+    const tbl = { h: ['Week', 1, 2, 3, 4, 5, 6, 7, 8], r: [['Customer orders (committed)', ...o.map(v => v || '')], ['MPS', ...mps.map(v => v || '')]] };
+    const disTxt = dis.map((v, i) => v === null ? null : `${i + 1}주 ${v}`).filter(Boolean).join(', ');
+    const base = `개별 ATP: 1주차 = 기초 + MPS − (다음 MPS 전까지 주문), MPS 주 = MPS − (다음 MPS 전까지 주문)<br>→ ${disTxt}<br>`;
+    const lead = `Beginning inventory ${beg}. The MPS is kept as is.`, leadK = `기초 재고 ${beg}, MPS는 그대로 유지한다.`;
+    const ask = pick(['dis', 'atpc', 'atpcl', 'atpcl']);
+    if (ask === 'dis') return num({ q: `${lead} What is the <b>discrete ATP in week ${w2 + 1}</b>?`, qk: `${leadK} <b>${w2 + 1}주차의 개별 ATP</b>는?`, tbl,
+      x: base + `${w2 + 1}주차 = ${mps[w2]} − ${sum(o.slice(w2, mw[2] === undefined ? 8 : mw[2]))} = <b>${dis[w2]}</b> (이미 약속한 주문이 생산량보다 많음)` }, dis[w2]);
+    if (ask === 'atpc') { const k = pick([w2, w2 + 1, 7].filter(k => k < 8)); return num({ q: `${lead} What is <b>ATP-C (cumulative ATP)</b> in <b>week ${k + 1}</b>?`, qk: `${leadK} <b>${k + 1}주차의 ATP-C(누적 ATP)</b>는?`, tbl,
+      x: base + `ATP-C = 개별 ATP를 1주차부터 누적: ${C.join(', ')}<br>정답 <b>${k + 1}주차 = ${C[k]}</b>` }, C[k]); }
+    const k = ri(mw[0], w2 - 1);
+    return num({ q: `${lead} What is <b>ATP-CL (cumulative ATP with look ahead)</b> in <b>week ${k + 1}</b>?`, qk: `${leadK} <b>${k + 1}주차의 ATP-CL(미리 보기 누적 ATP)</b>는?`, tbl,
+      x: base + `${w2 + 1}주차가 ${-dis[w2]} 부족 → ${mw[0] + 1}주차 ATP ${dis[mw[0]]}에서 ${sh}만큼 남겨둔다 (${dis[mw[0]]} − ${sh} = ${dis[mw[0]] - sh})<br>ATP-C: ${C.join(', ')}<br>ATP-CL: ${CL.join(', ')}<br>정답 <b>${k + 1}주차 = ${CL[k]}</b> (ATP-C로는 ${C[k]})` }, CL[k]);
   } },
   ];
   G.GEN = GEN;

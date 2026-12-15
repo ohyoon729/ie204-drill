@@ -214,8 +214,8 @@ table.dt th:first-child,table.dt td:first-child{text-align:left;padding-left:0}
 const UN=[['L02','Introduction to P&OM'],['L03','Competitiveness, Strategy and Productivity'],['L04','Forecasting'],['L05','Product and Service Design'],['L06','Strategic Capacity Planning'],['L07','Process and Layout'],['L08','Work Design and Measurement'],['L09','Location Planning and Analysis'],['L10','Aggregate Planning']];
 const UK={L02:'개론',L03:'생산성',L04:'수요예측',L05:'제품·서비스 설계',L06:'생산능력',L07:'공정·배치',L08:'작업 설계·측정',L09:'입지',L10:'총괄생산계획'};
 const UNAME=Object.fromEntries(UN);
-// units are drawn in proportion to their slide pages (L02 pp2–5 … L10 pp117–143)
-const PG={L02:4,L03:4,L04:21,L05:5,L06:12,L07:24,L08:16,L09:29,L10:27};
+// units are drawn in proportion to their exam slide pages (naive pp14–15 and seasonality pp29–30 excluded; L10 pp117–145)
+const PG={L02:4,L03:4,L04:17,L05:5,L06:12,L07:24,L08:16,L09:29,L10:29};
 const wpick=a=>{let t=a.reduce((s,u)=>s+(PG[u]||1),0)*Math.random();for(const u of a){t-=PG[u]||1;if(t<0)return u}return a[a.length-1]};
 const KEY='ie216drill.v1',PKEY='ie216drill.pref';
 const $=id=>document.getElementById(id);
@@ -357,7 +357,7 @@ $('reset').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.c){
 
 /* ---------- slide modal ---------- */
 let mp=1,lastF=null;
-function showSlide(){mp=Math.min(144,Math.max(1,mp));$('mi').src=`pages/p${mp}.jpg`;$('mt').textContent=`슬라이드 ${mp} / 144`}
+function showSlide(){mp=Math.min(146,Math.max(1,mp));$('mi').src=`pages/p${mp}.jpg`;$('mt').textContent=`슬라이드 ${mp} / 146`}
 function openSlide(p){lastF=document.activeElement;mp=p;showSlide();$('modal').classList.add('on');$('mc').focus()}
 function closeSlide(){$('modal').classList.remove('on');if(lastF)lastF.focus({preventScroll:true})}
 document.addEventListener('click',e=>{const b=e.target.closest('.chipb');if(b)openSlide(+b.dataset.p)});
@@ -383,7 +383,7 @@ document.addEventListener('keydown',e=>{
 
 /* ---------- boot ---------- */
 drawUnits();drawStats();
-fetch('concepts.json').then(r=>r.json()).then(d=>{BANK=d;drawStats();fresh()}).catch(()=>{kind='calc';fresh()});
+fetch('concepts.json').then(r=>r.json()).then(d=>{BANK=d;const ids=new Set(d.map(x=>x.id)),gs=new Set(GEN.map(g=>g.s));st.wrong=st.wrong.filter(w=>![14,15,29,30].includes(w.p)&&(w.kind==='calc'?gs.has(w.gen):ids.has(w.id)));save();drawStats();fresh()}).catch(()=>{kind='calc';fresh()});
 }
 </script>
 </body>
