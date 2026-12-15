@@ -246,7 +246,7 @@ $('kinds').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(
 function concept(u){
   const pool=BANK.filter(q=>q.u===u);const f=pool.filter(q=>!recent.includes(q.id));
   const q=pick(f.length?f:pool);recent.push(q.id);if(recent.length>80)recent.shift();
-  const o={kind:'concept',u:q.u,id:q.id,q:esc(q.q),qk:esc(q.qk),p:q.p,en:q.en,ko:q.ko,x:esc(q.x)};
+  const o={kind:'concept',u:q.u,id:q.id,q:esc(q.q),qk:esc(q.qk),p:q.p,en:q.en,ko:q.ko,x:q.tb?q.x:esc(q.x),tbl:q.tb};
   if(q.t==='ox'){o.t='ox';o.a=q.a}else{const ord=shuffle([0,1,2,3]);o.t='mc';o.o=ord.map(i=>esc(q.o[i]));o.a=ord.indexOf(0)}
   return o;
 }
