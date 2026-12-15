@@ -85,6 +85,10 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .simn{margin:10px 0 0;font-size:14px;color:var(--blue);font-weight:600}
 .res{margin-left:auto;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;white-space:nowrap}
 .res.ok{background:var(--oksoft);color:var(--ok)}.res.no{background:var(--nosoft);color:var(--no)}
+.cnt2{font-size:13px;color:var(--mut);white-space:nowrap}.cnt2.rep{color:var(--blue);font-weight:600}
+.mr{margin-left:auto;display:flex;align-items:center;gap:10px}.mr .res{margin-left:0}
+.hide{background:none;border:0;color:var(--mut);font-size:13px;text-decoration:underline;text-underline-offset:3px;padding:4px 0;min-height:32px;white-space:nowrap}
+.hide.on{color:var(--blue)}
 .qt{font-size:clamp(19px,2.4vw,23px);line-height:1.6;font-weight:500;margin:0 0 6px;text-wrap:pretty}
 .qt b{font-weight:700;color:var(--blue)}
 .tr{background:none;border:0;padding:4px 0;min-height:32px;color:var(--blue);font-size:14px}
@@ -149,6 +153,7 @@ table.dt th:first-child,table.dt td:first-child{text-align:left;padding-left:0}
 .mid{text-align:center;line-height:1.35;overflow:hidden}
 .mid b{font-size:17px}.mid span{display:block;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .next{border:0;background:var(--blue);color:#fff;border-radius:999px;padding:0 24px;min-height:50px;font-weight:700;font-size:16px;white-space:nowrap}
+.next.skip{background:var(--card);color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue)}
 .keys{text-align:center;font-size:12px;color:var(--mut);margin:-12px 0 32px}
 @media(max-width:600px){.keys{display:none}.next{padding:0 18px}}
 </style>
@@ -157,7 +162,7 @@ table.dt th:first-child,table.dt td:first-child{text-align:left;padding-left:0}
     <div class="mid num"><b id="pos">1</b><span id="sub">−</span></div>
     <button class="next" id="next">다음 문제 →</button>
   </nav>
-  <p class="keys">단축키 · 1–4 / O·X 선택 · Enter 다음 · ← 이전 · T 번역 · S 슬라이드</p>
+  <p class="keys">단축키 · 1–4 / O·X 선택 · Enter 다음 · N 건너뛰기 · ← 이전 · T 번역 · S 슬라이드</p>
 </div>
 
 <style>
@@ -183,7 +188,7 @@ table.dt th:first-child,table.dt td:first-child{text-align:left;padding-left:0}
   <div class="bk" id="sbk"></div>
   <div class="pn">
     <h2>내 기록<button id="sclose">닫기</button></h2>
-    <p class="sm num" id="ssum"></p>
+    <p class="sm num" id="ssum"></p><p class="sm" id="hidl"></p>
     <section id="secStat"><h3>단원별 정답률</h3><div id="ustats"></div></section>
     <section id="secWrong"><h3>오답 노트</h3><ul class="wl" id="wl"></ul><p class="sm" id="we">틀린 문제가 여기에 모여요. 누르면 다시 풀고, 맞히면 빠집니다.</p></section>
     <button class="lnk" id="reset">기록 전체 초기화</button>
@@ -222,9 +227,10 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-let st={stats:{},wrong:[],n:0,c:0,streak:0,seen:{}};
+let st={stats:{},wrong:[],n:0,c:0,streak:0,seen:{},tries:{},hidden:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.stats)st=Object.assign(st,s)}catch(e){}
-st.seen=st.seen||{};
+st.seen=st.seen||{};st.tries=st.tries||{};st.hidden=st.hidden||{};
+const tkey=q=>q.kind==='calc'?'g:'+q.gen:q.id;
 let showKo=false;try{showKo=localStorage.getItem(PKEY)==='ko'}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 let sel=new Set(UN.map(u=>u[0])),kind='all',BANK=[],recent=[],hist=[],idx=-1,queue=[];
@@ -251,7 +257,8 @@ $('kinds').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(
 /* ---------- building questions ---------- */
 function concept(u){
   // least-shown first: every question in the unit comes up before any repeats
-  const pool=BANK.filter(q=>q.u===u);let f=pool.filter(q=>!recent.includes(q.id));if(!f.length)f=pool;
+  let pool=BANK.filter(q=>q.u===u&&!st.hidden[q.id]);if(!pool.length)pool=BANK.filter(q=>q.u===u);
+  let f=pool.filter(q=>!recent.includes(q.id));if(!f.length)f=pool;
   const m=Math.min(...f.map(q=>st.seen[q.id]||0));
   return conceptObj(pick(f.filter(q=>(st.seen[q.id]||0)===m)));
 }
@@ -267,8 +274,8 @@ function calc(u,g){g=g||pick(GEN.filter(x=>x.u===u));return Object.assign(g.f(),
 function similar(q){
   if(q.kind==='calc'){const g=GEN.find(x=>x.s===q.gen&&x.u===q.u)||GEN.find(x=>x.s===q.gen);return g?[calc(null,g),calc(null,g)]:[]}
   const base=BANK.find(x=>x.id===q.id),en=base?base.en:q.en;
-  const c=BANK.filter(x=>x.u===q.u&&x.id!==q.id).map(x=>({x,k:[en&&x.en===en?0:1,Math.abs(x.p-q.p),recent.includes(x.id)?1:0,Math.random()]}));
-  c.sort((a,b)=>{for(let i=0;i<4;i++)if(a.k[i]!==b.k[i])return a.k[i]-b.k[i];return 0});
+  const c=BANK.filter(x=>x.u===q.u&&x.id!==q.id&&!st.hidden[x.id]).map(x=>({x,k:[en&&x.en===en?0:1,Math.min(Math.abs(x.p-q.p),3),recent.includes(x.id)?1:0,st.seen[x.id]||0,Math.random()]}));
+  c.sort((a,b)=>{for(let i=0;i<5;i++)if(a.k[i]!==b.k[i])return a.k[i]-b.k[i];return 0});
   return c.slice(0,2).map(o=>conceptObj(o.x));
 }
 function make(){
@@ -285,14 +292,20 @@ const TL={ox:'O/X',mc:'객관식',num:'주관식'};
 const tbl=t=>t?`<div class="scroll"><table class="dt num"><thead><tr>${t.h.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${t.r.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'';
 function render(){
   const h=hist[idx],q=h.q;
+  if(h.t0===undefined){h.t0=(st.tries[tkey(q)]||[0,0]).slice();h.s0=q.kind==='concept'?Math.max(0,(st.seen[q.id]||1)-1):0}
+  const [tn,tc]=h.t0,calcQ=q.kind==='calc';
+  const cnt=tn?(calcQ?`이 유형 ${tn+1}번째 · 이전 ${tn}번 중 ${tc}번 맞힘`:`${tn+1}번째 풀이 · 이전 ${tn}번 중 ${tc}번 맞힘`):(!calcQ&&h.s0?`이전에 ${h.s0}번 나옴`:(calcQ?'이 유형 처음':'처음 보는 문제'));
+  const hideB=calcQ?'':`<button class="hide${st.hidden[q.id]?' on':''}" id="hide">${st.hidden[q.id]?'숨김됨 · 되돌리기':'이 문제 그만 보기'}</button>`;
   let ans;
   if(q.t==='ox')ans=`<div class="ox" role="radiogroup" aria-label="O 또는 X">${['O','X'].map((v,i)=>`<button class="opt" data-i="${i}">${v}</button>`).join('')}</div>`;
   else if(q.t==='mc')ans=`<div class="opts" role="radiogroup" aria-label="보기">${q.o.map((o,i)=>`<button class="opt" data-i="${i}"><span class="k">${'ABCD'[i]}</span><span class="t">${o}</span></button>`).join('')}</div>`;
   else ans=`<div class="numin"><input id="nin" inputmode="decimal" autocomplete="off" placeholder="답 입력" aria-label="답"><span class="u">${esc(q.unit||'')}</span><button class="cbtn" id="chk" disabled>확인</button></div><p class="hint">숫자만 입력하세요. 쉼표·단위·% 기호는 생략해도 됩니다.</p>`;
-  $('card').innerHTML=`<div class="meta"><span class="no num">${q.u} · p.${q.p}</span><span class="tag">${q.kind==='calc'?'계산 · ':''}${TL[q.t]}</span>${h.review?'<span class="tag">오답 다시 풀기</span>':''}${h.sim?`<span class="tag sim">유사 문제 ${h.sim}/2</span>`:''}<span id="res"></span></div>
+  $('card').innerHTML=`<div class="meta"><span class="no num">${q.u} · p.${q.p}</span><span class="tag">${q.kind==='calc'?'계산 · ':''}${TL[q.t]}</span>${h.review?'<span class="tag">오답 다시 풀기</span>':''}${h.sim?`<span class="tag sim">유사 문제 ${h.sim}/2</span>`:''}<span class="cnt2${tn||h.s0?' rep':''}">${cnt}</span><span class="mr">${hideB}<span id="res"></span></span></div>
     <p class="qt" lang="en">${q.q}</p><button class="tr" id="tr">${showKo?'번역 접기':'번역 보기'}</button><p class="ko${showKo?' on':''}" id="ko">${q.qk}</p>
     ${tbl(q.tbl)}<div class="ans">${ans}</div><div id="fb"></div>`;
   $('tr').onclick=toggleKo;
+  const hb=$('hide');if(hb)hb.onclick=()=>{if(st.hidden[q.id])delete st.hidden[q.id];else st.hidden[q.id]=1;save();drawStats();hb.classList.toggle('on',!!st.hidden[q.id]);hb.textContent=st.hidden[q.id]?'숨김됨 · 되돌리기':'이 문제 그만 보기'};
+  setNext();
   const nin=$('nin');
   if(nin){nin.oninput=()=>{$('chk').disabled=!nin.value.trim()};$('chk').onclick=()=>grade();if(h.done){nin.value=h.given}else setTimeout(()=>nin.focus({preventScroll:true}),30)}
   $('pos').textContent=`${idx+1}번째 문제`;
@@ -301,6 +314,7 @@ function render(){
   $('bar').style.width=((idx%20)+1)/20*100+'%';
   if(h.done)showResult();
 }
+function setNext(){const d=hist[idx]&&hist[idx].done;$('next').textContent=d?'다음 문제 →':'건너뛰기 →';$('next').classList.toggle('skip',!d)}
 function toggleKo(){showKo=!showKo;try{localStorage.setItem(PKEY,showKo?'ko':'')}catch(e){}$('ko').classList.toggle('on',showKo);$('tr').textContent=showKo?'번역 접기':'번역 보기'}
 $('card').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b||hist[idx].done)return;grade(+b.dataset.i)});
 function parseNum(s){s=String(s).replace(/[,\s%$원개분대회]|units?|min|machines|times/gi,'').replace('−','-');return s===''?NaN:Number(s)}
@@ -312,11 +326,12 @@ function grade(choice){
   else{h.choice=choice;h.ok=choice===q.a}
   h.done=true;
   st.n++;if(h.ok){st.c++;st.streak++}else st.streak=0;
+  {const t=st.tries[tkey(q)]||(st.tries[tkey(q)]=[0,0]);t[0]++;if(h.ok)t[1]++}
   const s=st.stats[q.u]||(st.stats[q.u]={n:0,c:0});s.n++;if(h.ok)s.c++;
   if(!h.ok){st.wrong=st.wrong.filter(w=>w.id!==q.id);st.wrong.unshift(q);if(st.wrong.length>80)st.wrong.pop()}
   else if(h.review)st.wrong=st.wrong.filter(w=>w.id!==q.id);
   if(!h.ok&&!queue.length){queue=similar(q).map((s,i)=>({q:s,sim:i+1}));h.queued=queue.length>0}
-  save();drawStats();showResult();$('next').focus({preventScroll:true});
+  save();drawStats();showResult();setNext();$('next').focus({preventScroll:true});
 }
 function showResult(){
   const h=hist[idx],q=h.q,ok=h.ok;
@@ -343,6 +358,7 @@ function drawStats(){
   $('cnt').textContent=`${st.n}문제 · 정답률 ${st.n?Math.round(st.c/st.n*100):0}%`;
   $('wc').textContent=st.wrong.length||'';
   $('ssum').textContent=`푼 문제 ${st.n} · 맞힘 ${st.c} · 연속 정답 ${st.streak} · 개념 문제 ${BANK.filter(q=>st.seen[q.id]).length}/${BANK.length||'−'} 봄`;
+  {const hn=Object.keys(st.hidden).length;$('hidl').innerHTML=hn?`그만 보기로 숨긴 문제 ${hn}개 · <button class="lnk" id="unhide">모두 되돌리기</button>`:'';const ub=$('unhide');if(ub)ub.onclick=()=>{st.hidden={};save();drawStats();if(hist[idx])render()}}
   $('ustats').innerHTML=UN.map(([id])=>{const s=st.stats[id]||{n:0,c:0},r=s.n?s.c/s.n*100:0;return`<div class="ur num"><span>${id}</span><span class="tk"><i style="width:${r}%"></i></span><span class="v">${s.n?Math.round(r)+'% · '+s.n:'−'}</span></div>`}).join('');
   $('we').style.display=st.wrong.length?'none':'';
   $('wl').innerHTML=st.wrong.slice(0,60).map((w,i)=>`<li><button data-w="${i}"><small>${w.u} · ${w.kind==='calc'?'계산':TL[w.t]}</small>${String(w.q).replace(/<[^>]+>/g,'').slice(0,90)}</button></li>`).join('');
@@ -353,7 +369,7 @@ $('bWrong').onclick=()=>openSheet('w');$('bStat').onclick=()=>openSheet('s');$('
 $('wl').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=st.wrong[+b.dataset.w];if(!w)return;const q=JSON.parse(JSON.stringify(w));
   if(q.t==='mc'&&q.kind==='concept'){const ord=shuffle(q.o.map((_,i)=>i));const o=ord.map(i=>q.o[i]);q.a=ord.indexOf(q.a);q.o=o}
   closeSheet();push({q,review:true})});
-$('reset').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.c){st={stats:{},wrong:[],n:0,c:0,streak:0,seen:{}};save();drawStats();b.textContent='기록 전체 초기화';delete b.dataset.c}else{b.dataset.c=1;b.textContent='한 번 더 누르면 모든 기록이 지워집니다';setTimeout(()=>{if(b.dataset.c){delete b.dataset.c;b.textContent='기록 전체 초기화'}},3500)}});
+$('reset').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.c){st={stats:{},wrong:[],n:0,c:0,streak:0,seen:{},tries:{},hidden:{}};save();drawStats();b.textContent='기록 전체 초기화';delete b.dataset.c}else{b.dataset.c=1;b.textContent='한 번 더 누르면 모든 기록이 지워집니다';setTimeout(()=>{if(b.dataset.c){delete b.dataset.c;b.textContent='기록 전체 초기화'}},3500)}});
 
 /* ---------- slide modal ---------- */
 let mp=1,lastF=null;
@@ -374,6 +390,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'){if(e.target.tagName==='BUTTON'&&e.target!==$('next'))return;e.preventDefault();if(h.done)next();return}
   if(e.key==='ArrowRight'&&h.done){next();return}
   if(e.key==='ArrowLeft'){$('prev').click();return}
+  if(e.key==='n'||e.key==='N'){next();return}
   if(e.key==='t'||e.key==='T'){toggleKo();return}
   if((e.key==='s'||e.key==='S')&&h.done){const b=document.querySelector('.chipb');if(b)b.click();return}
   if(h.done)return;
