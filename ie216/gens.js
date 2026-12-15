@@ -65,7 +65,7 @@
     const wr = which === 'MSE' ? [sum(d.sq) / n, d.MAD, sum(d.sq)] : which === 'MAD' ? [sum(d.ab) / (n - 1), Math.abs(sum(d.e)) / n, sum(d.ab)] : [sum(d.pc) / (n - 1), d.MAD, sum(d.pc)];
     return mc(q, ans, wr, x => f(Math.round(x * 100) / 100) + (which === 'MAPE' ? '%' : ''));
   } },
-  { u: 'L04', p: 18, s: '이동평균 (MA)', f() {
+  { u: 'L04', p: 18, s: '이동평균 (MA)', ps: [18, 19, 20], f() {
     const a = draw(() => Array.from({ length: 5 }, () => ri(90, 120) * 10), a => (a[2] + a[3] + a[4]) % 30 === 0 && (a[0] + a[1] + a[2]) % 30 === 0);
     const ans = (a[2] + a[3] + a[4]) / 3;
     const q = { q: 'Obtain a three-period moving average (MA₃) forecast for <b>period 6</b>.', qk: '<b>6기</b>에 대한 3기간 이동평균(MA₃) 예측값을 구하시오.',
@@ -73,7 +73,7 @@
       x: `가장 최근 실제값 3개만 평균한다: (${a[2]} + ${a[3]} + ${a[4]}) ÷ 3 = ${a[2] + a[3] + a[4]} ÷ 3 = <b>${f(ans)}</b><br>이동평균은 실제값만 사용하며 이전 예측값은 쓰지 않는다.` };
     return coin() ? num(q, ans) : mc(q, ans, [(a[0] + a[1] + a[2]) / 3, (a[3] + a[4]) / 2, a[4]], f);
   } },
-  { u: 'L04', p: 22, s: '가중이동평균 (WMA)', f() {
+  { u: 'L04', p: 22, s: '가중이동평균 (WMA)', ps: [22, 23], f() {
     const W = pick([[0.2, 0.3, 0.5], [0.1, 0.3, 0.6], [0.1, 0.2, 0.7], [0.2, 0.2, 0.6]]);
     const a = Array.from({ length: 4 }, () => ri(45, 60) * 20), L = a.slice(1);
     const ans = fix(L[0] * W[0] + L[1] * W[1] + L[2] * W[2]), rev = L[0] * W[2] + L[1] * W[1] + L[2] * W[0];
@@ -83,7 +83,7 @@
       x: `가장 최근 값에 가장 큰 가중치: ${L[2]} × ${W[2]} + ${L[1]} × ${W[1]} + ${L[0]} × ${W[0]} = ${f(L[2] * W[2])} + ${f(L[1] * W[1])} + ${f(L[0] * W[0])} = <b>${f(ans)}</b>` };
     return coin() ? num(q, ans) : mc(q, ans, [rev, a[0] * W[0] + a[1] * W[1] + a[2] * W[2], L[2]], f);
   } },
-  { u: 'L04', p: 26, s: '지수평활법', f() {
+  { u: 'L04', p: 26, s: '지수평활법', ps: [25, 26], f() {
     const al = pick([0.1, 0.2, 0.3, 0.4, 0.5, 0.8]), unit = { 0.1: 10, 0.2: 5, 0.3: 10, 0.4: 5, 0.5: 2, 0.8: 5 }[al];
     const F1 = ri(95, 105) * 10, A = [], F = [F1];
     for (let t = 0; t < 3; t++) { const a = F[t] + unit * ri(-6, 6) * (al === 0.5 ? 5 : 2); A.push(a); F.push(fix(F[t] + al * (a - F[t]))); }
@@ -94,7 +94,7 @@
       x: `Fₜ = Fₜ₋₁ + α(Aₜ₋₁ − Fₜ₋₁)<br>${steps}<br>정답 <b>${f(F[3])}</b> — 각 단계에서 직전 '예측값'을 사용한다.` };
     return coin() ? num(q, F[3]) : mc(q, F[3], [F[2], A[2], fix(F1 + al * (A[2] - F1))], f);
   } },
-  { u: 'L04', p: 28, s: '선형 추세 모형 (최소제곱법)', f() {
+  { u: 'L04', p: 28, s: '선형 추세 모형 (최소제곱법)', ps: [27, 28], f() {
     const a0 = ri(20, 60), b0 = ri(2, 9), N1 = [1, -1, 0, -1, 1], N2 = [1, -2, 0, 2, -1], N3 = [2, -1, -2, -1, 2], k = [ri(-2, 2), ri(-1, 1), ri(-1, 1)];
     const t = [1, 2, 3, 4, 5], y = t.map((x, i) => a0 + b0 * x + k[0] * N1[i] + k[1] * N2[i] + k[2] * N3[i]);
     const Sy = sum(y), Sty = sum(t.map((x, i) => x * y[i])), b = (5 * Sty - 15 * Sy) / 50, a = (Sy - b * 15) / 5, T = pick([6, 7, 8]), ans = a + b * T;
@@ -136,7 +136,7 @@
       x: `P = Q(R − v) − FC = ${f(Qs)} × ${m} − ${f(FC)} = ${f(Qs * m)} − ${f(FC)} = <b>$${f(P)}</b>` };
     return coin() ? num(q, P, '$') : mc(q, P, [Qs * R - FC, Qs * m, Qs * m + FC], x => '$' + f(x));
   } },
-  { u: 'L06', p: 46, s: '계단식 비용과 BEP', f() {
+  { u: 'L06', p: 46, s: '계단식 비용과 BEP', ps: [45, 46], f() {
     const m = pick([10, 20, 25, 50]), v = ri(2, 8) * 5, R = v + m, cap = pick([100, 200, 300]);
     const bep = [1, 2, 3].map(k => (k - 1) * cap + ri(2, 12) * cap / 10);
     for (let i = 1; i < 3; i++) if (bep[i] <= bep[i - 1]) bep[i] = bep[i - 1] + cap / 10;
@@ -148,7 +148,7 @@
     return num(q, b, 'units');
   } },
   // ---------------- L07 ----------------
-  { u: 'L07', p: 59, s: '사이클 타임과 산출률', f() {
+  { u: 'L07', p: 59, s: '사이클 타임과 산출률', ps: [58, 59], f() {
     if (coin()) { const D = pick([40, 48, 60, 80, 96, 120, 160, 192, 240, 320, 480]), ct = 480 / D;
       const q = { q: `8 hours available per day, desired output <b>${D}</b> units per day. What cycle time (min/unit) is required?`, qk: `하루 가용 시간이 8시간이고 목표 산출량이 하루 <b>${D}</b>개일 때 필요한 사이클 타임(분/개)은?`,
         x: `CT = 하루 가용 시간 ÷ 목표 산출량 = 480분 ÷ ${D} = <b>${f(ct)}분/개</b>` };
@@ -158,7 +158,7 @@
       x: `산출률 = 가용 시간 ÷ CT = 480 ÷ ${ct} = <b>${f(out)}개/일</b>` };
     return coin() ? num(q, out, 'units') : mc(q, out, [out * 2, out / 2, 8 * ct * 10], x => f(Math.round(x)) + ' units');
   } },
-  { u: 'L07', p: 61, s: '이론적 최소 작업장 수', f() {
+  { u: 'L07', p: 61, s: '이론적 최소 작업장 수', ps: [60, 61], f() {
     const ct = pick([1, 2, 3, 4, 5]), n = ri(5, 7), tasks = Array.from({ length: n }, () => Math.min(ct, ri(2, ct * 10) / 10));
     const tot = fix(sum(tasks)), N = Math.ceil(tot / ct - 1e-9);
     const q = { q: `Cycle time = <b>${ct} min</b>. What is the theoretical minimum number of workstations N<sub>min</sub>?`, qk: `사이클 타임이 <b>${ct}분</b>일 때 이론적 최소 작업장 수 N<sub>min</sub>은?`,
@@ -166,7 +166,55 @@
       x: `총 작업 시간 = ${f(tot)}분<br>N<sub>min</sub> = ⌈${f(tot)} ÷ ${ct}⌉ = <b>${N}</b> (소수점은 올림)<br>단, 하한일 뿐 실제 할당은 선행관계 때문에 더 필요할 수 있다.` };
     return mc(q, N, [Math.floor(tot / ct), N + 1, n], x => String(x));
   } },
-  { u: 'L07', p: 68, s: '밸런스 지연과 라인 효율', f() {
+  { u: 'L07', p: 65, s: '작업장 할당 (라인 밸런싱)', ps: [62, 63, 64, 65], f() {
+    const L = 'abcdef', fmtS = a => a.map(i => L[i]).sort().join(', ');
+    function assign(d, rule) {
+      const P = rule === 'fol' ? d.fol : d.pw, done = new Set(), st = [], log = []; let cur = null, rem = 0, tie = false, skip = false;
+      while (done.size < d.n) {
+        if (!cur) { cur = []; st.push(cur); rem = d.ct; log.push(`<b>작업장 ${st.length}</b> (남은 시간 ${f(rem)}분)`); }
+        const elig = [...Array(d.n).keys()].filter(i => !done.has(i) && d.pre[i].every(q => done.has(q)));
+        const fit = elig.filter(i => d.t[i] <= rem + 1e-9);
+        if (!fit.length) { log.push(`· 남은 ${f(rem)}분에 들어갈 후보 없음 → 다음 작업장`); cur = null; continue; }
+        const mx = Math.max(...fit.map(i => P[i])), top = fit.filter(i => P[i] === mx); if (top.length > 1) tie = true;
+        if (Math.max(...elig.map(i => P[i])) > mx) skip = true;
+        const i = top[0], nf = elig.filter(j => !fit.includes(j));
+        cur.push(i); done.add(i); rem = fix(rem - d.t[i]);
+        const lab = j => `${L[j]}(${rule === 'fol' ? '후속 ' + P[j] + '개' : '가중치 ' + f(P[j])})`;
+        log.push(`· 후보 ${fit.map(lab).join(', ')}${nf.length ? ' / ' + nf.map(j => `${L[j]}는 ${f(d.t[j])}분이라 안 들어감`).join(', ') : ''} → <b>${L[i]}</b> 배정, 남은 ${f(rem)}분`);
+      }
+      return { st, log, tie, skip };
+    }
+    let rule = pick(['fol', 'pw']), A;
+    const d = draw(() => {
+      const n = ri(5, 6), ct = 1, t = Array.from({ length: n }, () => ri(1, 9) / 10); t[ri(0, n - 1)] = pick([0.7, 0.8, 1.0]);
+      const pre = Array.from({ length: n }, () => []);
+      for (let i = 1; i < n; i++) { const k = i === n - 1 ? ri(1, 2) : ri(0, 2); pre[i] = shuffle([...Array(i).keys()]).slice(0, Math.min(k, i)).sort(); }
+      const suc = Array.from({ length: n }, () => []); pre.forEach((ps, i) => ps.forEach(q => suc[q].push(i)));
+      const desc = i => { const S = new Set(), stk = [...suc[i]]; while (stk.length) { const x = stk.pop(); if (!S.has(x)) { S.add(x); stk.push(...suc[x]); } } return [...S]; };
+      const D = t.map((_, i) => desc(i));
+      const v = { n, ct, t, pre, suc, D, fol: D.map(a => a.length), pw: t.map((x, i) => fix(x + sum(D[i].map(j => t[j])))) };
+      v.A = assign(v, rule); return v;
+    }, v => !v.A.tie && v.A.skip && v.A.st.length >= 3 && v.A.st.length <= 4 && v.pre.every((ps, i) => ps.length || v.suc[i].length));
+    A = d.A;
+    const ruleTxt = rule === 'fol' ? 'the greatest number of following tasks' : 'the greatest positional weight', ruleK = rule === 'fol' ? '후속 작업 수가 가장 많은' : '위치 가중치가 가장 큰';
+    const tbl = { h: ['Task', 'Time (min)', 'Immediate predecessor'], r: d.t.map((x, i) => [L[i], f(x), d.pre[i].length ? d.pre[i].map(j => L[j]).join(', ') : '—']) };
+    const pri = d.t.map((_, i) => `${L[i]}: ${rule === 'fol' ? '후속 ' + d.fol[i] + '개' : f(d.t[i]) + (d.D[i].length ? ' + ' + d.D[i].sort().map(j => f(d.t[j])).join(' + ') : '') + ' = ' + f(d.pw[i])}`).join(' · ');
+    const base = `${rule === 'fol' ? '후속 작업 수(바로 다음뿐 아니라 뒤의 모든 작업)' : '위치 가중치 = 자기 시간 + 모든 후속 작업 시간'}: ${pri}<br>${A.log.join('<br>')}<br>`;
+    const lead = `Cycle time = 1 min. Assign tasks in order of ${ruleTxt}.`, leadK = `사이클 타임 = 1분. ${ruleK} 순서로 작업을 할당한다.`;
+    const ask = pick(['set', 'set', 'n', 'pri']);
+    if (ask === 'n') return num({ q: `${lead} How many workstations are needed?`, qk: `${leadK} 필요한 작업장 수는?`, tbl, x: base + `결과: ${A.st.map((s, j) => `작업장 ${j + 1} = ${fmtS(s)}`).join(' / ')} → <b>${A.st.length}개</b>` }, A.st.length);
+    if (ask === 'pri') { const i = ri(0, d.n - 2);
+      return num({ q: `What is the ${rule === 'fol' ? '<b>number of following tasks</b>' : '<b>positional weight</b>'} of task <b>${L[i]}</b>?`, qk: `작업 <b>${L[i]}</b>의 ${rule === 'fol' ? '<b>후속 작업 수</b>' : '<b>위치 가중치</b>'}는?`, tbl,
+        x: rule === 'fol' ? `${L[i]} 뒤에 오는 모든 작업: ${d.D[i].sort().map(j => L[j]).join(', ') || '없음'} → <b>${d.fol[i]}개</b> (바로 다음 작업만 세지 않는다)` : `위치 가중치 = 자기 시간 + 모든 후속 작업 시간 = ${f(d.t[i])}${d.D[i].length ? ' + ' + d.D[i].map(j => f(d.t[j])).join(' + ') : ''} = <b>${f(d.pw[i])}</b>` }, rule === 'fol' ? d.fol[i] : d.pw[i]); }
+    const k = ri(0, A.st.length - 1), ans = fmtS(A.st[k]), opts = [ans], add = x => { if (x && !opts.includes(x) && opts.length < 4) opts.push(x); };
+    A.st.forEach((s, j) => { if (j !== k) add(fmtS(s)); });
+    const alt = assign(d, rule === 'fol' ? 'pw' : 'fol'); if (alt.st[k]) add(fmtS(alt.st[k]));
+    for (let g = 0; opts.length < 4 && g < 200; g++) add(fmtS(shuffle([...Array(d.n).keys()]).slice(0, Math.max(1, A.st[k].length))));
+    const order = shuffle([0, 1, 2, 3]);
+    return { q: `${lead} Which tasks go to <b>workstation ${k + 1}</b>?`, qk: `${leadK} <b>작업장 ${k + 1}</b>에 들어가는 작업은?`, tbl,
+      x: base + `정답 <b>작업장 ${k + 1} = ${ans}</b>`, t: 'mc', o: order.map(i => opts[i]), a: order.indexOf(0) };
+  } },
+  { u: 'L07', p: 68, s: '밸런스 지연과 라인 효율', ps: [66, 67, 68], f() {
     const eff = coin();
     const d = draw(() => { const ct = pick([1, 2, 4, 5]), N = pick([4, 5]); const loads = Array.from({ length: N }, () => ri(5, 10) * ct / 10); loads[ri(0, N - 1)] = ct;
       const busy = fix(sum(loads)); return { ct, N, loads, busy, idle: fix(N * ct - busy), E: fix(busy / (N * ct) * 100) }; }, d => Number.isInteger(d.E) && d.E < 100);
@@ -178,7 +226,7 @@
     return coin() ? num(q, ans, '%') : mc(q, ans, [100 - ans, ans + 5, ans - 5], x => f(Math.round(x)) + '%');
   } },
   // ---------------- L08 ----------------
-  { u: 'L08', p: 77, s: '관찰할 사이클 수', f() {
+  { u: 'L08', p: 77, s: '관찰할 사이클 수', ps: [76, 77], f() {
     // z·s ÷ e (or z·s ÷ a·x̄) is built to be a whole number k, so n = k² by hand — also with z = 1.96, 2.58, 1.65
     const z = pick(ZA), k = ri(3, 10), s = pick([0.5, 1, 1.5, 2, 2.5, 3]);
     if (coin()) { const a = pick([0.05, 0.1]), xb = fix(z[1] * s / (k * a));
@@ -191,7 +239,7 @@
       qk: `표준편차 s = ${s}분, 신뢰 수준 ${z[0]}% (z = ${z[1]})에서 최대 오차를 <b>${e}분</b>으로 하려면 몇 번 관찰해야 하는가?`,
       x: `n = (z·s ÷ e)² = (${z[1]} × ${s} ÷ ${e})² = (${f(z[1] * s)} ÷ ${e})² = ${k}² = <b>${k * k}</b>` }, k * k, 'times');
   } },
-  { u: 'L08', p: 80, s: '관찰·정상·표준 시간', f() {
+  { u: 'L08', p: 80, s: '관찰·정상·표준 시간', ps: [78, 79, 80], f() {
     const askNT = Math.random() < 0.35;
     const d = draw(() => { const obs = Array.from({ length: 5 }, () => ri(3, 9)), OT = sum(obs) / 5, PR = pick([0.8, 0.9, 1.1, 1.2, 1.25, 1.5]), day = coin(), A = day ? pick([0.2, 0.5]) : pick([0.1, 0.2, 0.25]);
       const NT = fix(OT * PR), AF = day ? 1 / (1 - A) : 1 + A, ST = fix(NT * AF); return { obs, OT, PR, day, A, NT, AF, ST }; },
@@ -203,7 +251,7 @@
       x: `OT = ${sum(d.obs)} ÷ 5 = ${f(d.OT)}분<br>NT = OT × PR = ${f(d.OT)} × ${d.PR} = ${f(d.NT)}분<br>AF = ${d.day ? `1 ÷ (1 − ${d.A}) = ${f(d.AF)}` : `1 + ${d.A} = ${f(d.AF)}`}<br>ST = NT × AF = ${f(d.NT)} × ${f(d.AF)} = ${f(d.ST)}분<br>정답 <b>${askNT ? 'NT' : 'ST'} = ${f(ans)}분</b>` };
     return coin() ? num(q, ans, 'min') : mc(q, ans, askNT ? [d.OT, d.OT * d.AF, d.OT + d.PR] : [d.OT * d.AF, d.NT, d.NT * (d.day ? 1 + d.A : 1 / (1 - d.A))], x => f(Math.round(x * 100) / 100) + ' min');
   } },
-  { u: 'L08', p: 86, s: '워크 샘플링 표본 크기', f() {
+  { u: 'L08', p: 86, s: '워크 샘플링 표본 크기', ps: [84, 85, 86], f() {
     // e is picked so z ÷ e is a whole number, and n = (z/e)² p(1 − p) comes out exact
     const z = pick(ZA), e = pick(EZ[z[1]]), p = pick([0.1, 0.2, 0.4, 0.5]), m = pick([20, 40]), k = fix(p * m), r = fix(z[1] / e);
     const n = fix(r * r * p * (1 - p));
@@ -213,7 +261,7 @@
       x: `p = ${k} ÷ ${m} = ${p}<br>n = (z/e)² p(1 − p) = (${z[1]} ÷ ${e})² × ${p} × ${f(1 - p)} = ${r}² × ${f(p * (1 - p))} = ${f(r * r)} × ${f(p * (1 - p))} = <b>${f(n)}</b><br>${n > m ? `이미 ${m}번 관찰했으므로 ${n - m}번 더 관찰해야 한다.` : '현재 관찰 수로 충분하다.'}` }, n, 'times');
   } },
   // ---------------- L09 ----------------
-  { u: 'L09', p: 97, s: '입지 비용-조업도 분석', f() {
+  { u: 'L09', p: 97, s: '입지 비용-조업도 분석', ps: [95, 96, 97], f() {
     const d = draw(() => { const L = ['A', 'B', 'C', 'D'].map(n => ({ n, fc: ri(5, 30) * 10000, v: ri(2, 12) * 5 })); const Q = ri(1, 12) * 1000; const tc = L.map(l => l.fc + l.v * Q); const mn = Math.min(...tc); return { L, Q, tc, mn }; },
       d => d.tc.filter(x => x === d.mn).length === 1);
     const best = d.tc.indexOf(d.mn);
@@ -222,14 +270,14 @@
       x: `총비용 = FC + v × Q<br>${d.L.map((l, i) => `${l.n}: ${f(l.fc)} + ${l.v} × ${f(d.Q)} = $${f(d.tc[i])}`).join('<br>')}<br>정답 <b>${d.L[best].n}</b>` };
     q.t = 'mc'; q.o = d.L.map(l => 'Location ' + l.n); q.a = best; return q;
   } },
-  { u: 'L09', p: 96, s: '두 입지의 교차점', f() {
+  { u: 'L09', p: 96, s: '두 입지의 교차점', ps: [96, 97], f() {
     const v1 = ri(2, 6) * 5, dv = pick([5, 10, 20, 25]), v2 = v1 + dv, Q = ri(2, 12) * 1000, fc2 = ri(5, 15) * 10000, fc1 = fc2 + dv * Q;
     const q = { q: `Location X: fixed cost $${f(fc1)}, variable cost $${v1}/unit. Location Y: fixed cost $${f(fc2)}, variable cost $${v2}/unit. At what volume are the two total costs equal?`,
       qk: `입지 X는 고정비 $${f(fc1)}·변동비 $${v1}, 입지 Y는 고정비 $${f(fc2)}·변동비 $${v2}이다. 두 입지의 총비용이 같아지는 생산량은?`,
       x: `${f(fc1)} + ${v1}Q = ${f(fc2)} + ${v2}Q → ${f(fc1 - fc2)} = ${dv}Q → <b>Q = ${f(Q)}</b><br>이보다 적게 생산하면 고정비가 낮은 Y, 많이 생산하면 변동비가 낮은 X가 유리하다.` };
     return coin() ? num(q, Q, 'units') : mc(q, Q, [Q * 2, Q / 2, Q + 1000], x => f(Math.round(x)) + ' units');
   } },
-  { u: 'L09', p: 100, s: '요인 평가법', f() {
+  { u: 'L09', p: 100, s: '요인 평가법', ps: [99, 100], f() {
     const fac = shuffle(['Proximity to existing source', 'Traffic volume', 'Rental costs', 'Size', 'Layout', 'Operating Cost']).slice(0, 4);
     const w = shuffle(pick([[0.1, 0.2, 0.3, 0.4], [0.2, 0.2, 0.3, 0.3], [0.1, 0.4, 0.4, 0.1], [0.5, 0.2, 0.2, 0.1], [0.25, 0.25, 0.25, 0.25]]).slice());
     const s1 = fac.map(() => ri(5, 10) * 10), s2 = fac.map(() => ri(5, 10) * 10), c1 = fix(sum(w.map((x, i) => x * s1[i]))), c2 = fix(sum(w.map((x, i) => x * s2[i])));
@@ -240,7 +288,7 @@
     const ans = ask === 'c1' ? c1 : c2; q.q = `What is the composite score of <b>Alt ${ask === 'c1' ? 1 : 2}</b>?`; q.qk = `<b>대안 ${ask === 'c1' ? 1 : 2}</b>의 종합 점수는?`; q.x += `<br>정답 <b>${f(ans)}</b>`;
     return num(q, ans);
   } },
-  { u: 'L09', p: 107, s: '무게중심법', f() {
+  { u: 'L09', p: 107, s: '무게중심법', ps: [102, 103, 104, 105, 106, 107, 108], f() {
     const w = coin(), axis = pick(['x', 'y']);
     const d = draw(() => { const qs = [1, 1, 1, 1]; for (let i = 0; i < 6; i++) qs[ri(0, 3)]++; return [1, 2, 3, 4].map(i => ({ n: 'D' + i, x: ri(1, 9), y: ri(1, 9), q: qs[i - 1] * 100 })); },
       D => w || sum(D.map(x => x[axis])) % 2 === 0);
@@ -252,7 +300,7 @@
     const alt = w ? sum(d.map(x => x[axis])) / 4 : sum(d.map(x => x[axis] * x.q)) / 1000;
     return coin() ? num(q, ans) : mc(q, ans, [alt, ans + 0.5, ans - 0.5], f);
   } },
-  { u: 'L09', p: 115, s: 'P-메디안 (P = 2)', f() {
+  { u: 'L09', p: 115, s: 'P-메디안 (P = 2)', ps: [113, 114, 115], f() {
     const N = ['A', 'B', 'C', 'D'], h = N.map(() => ri(2, 10)), M = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
     for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) M[i][j] = M[j][i] = ri(2, 12) * 2;
     for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) M[i][j] = Math.min(M[i][j], M[i][k] + M[k][j]);
@@ -268,7 +316,7 @@
     return num(q, best.c);
   } },
   // ---------------- L10 ----------------
-  { u: 'L10', p: 128, s: '총괄생산계획 비용 (평준화 계획)', f() {
+  { u: 'L10', p: 128, s: '총괄생산계획 비용 (평준화 계획)', ps: [126, 127, 128, 130, 131, 132], f() {
     const F = draw(() => Array.from({ length: 6 }, () => ri(2, 5) * 100), F => sum(F) % 300 === 0);
     const out = sum(F) / 6, rc = pick([2, 3]), ic = 1, bc = pick([4, 5]);
     let cum = 0, beg = 0; const rows = [], inv = [], bl = [];
@@ -280,7 +328,7 @@
       tbl: { h: ['Period', '1', '2', '3', '4', '5', '6'], r: [['Forecast', ...F], ['Regular time', ...F.map(() => out)]] },
       x: `<div class="scroll"><table class="mini"><tr><th>기간</th><th>산출−예측</th><th>기초</th><th>기말</th><th>평균</th><th>백로그</th></tr>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[7]}</td></tr>`).join('')}</table></div>정규 비용 = ${out * 6} × $${rc} = $${f(RC)}, 재고 비용 = ${sum(inv)} × $${ic} = $${f(IC)}, 백로그 비용 = ${sum(bl)} × $${bc} = $${f(BC)}<br>정답 <b>${nm} = $${f(ans)}</b>` }, ans, '$');
   } },
-  { u: 'L10', p: 142, s: '기준생산일정(MPS)과 ATP', f() {
+  { u: 'L10', p: 142, s: '기준생산일정(MPS)과 ATP', ps: [138, 139, 140, 141, 142], f() {
     const beg = ri(4, 7) * 10, L = pick([60, 70, 80]), Fc = [...Array(4).fill(ri(25, 35)), ...Array(4).fill(ri(35, 45))];
     const Or = [ri(28, 40), ri(15, 25), ri(8, 15), ri(2, 8), ri(0, 4), 0, 0, 0];
     const poh = [], mps = []; let prev = beg;
