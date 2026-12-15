@@ -214,13 +214,17 @@ table.dt th:first-child,table.dt td:first-child{text-align:left;padding-left:0}
 const UN=[['L02','Introduction to P&OM'],['L03','Competitiveness, Strategy and Productivity'],['L04','Forecasting'],['L05','Product and Service Design'],['L06','Strategic Capacity Planning'],['L07','Process and Layout'],['L08','Work Design and Measurement'],['L09','Location Planning and Analysis'],['L10','Aggregate Planning']];
 const UK={L02:'개론',L03:'생산성',L04:'수요예측',L05:'제품·서비스 설계',L06:'생산능력',L07:'공정·배치',L08:'작업 설계·측정',L09:'입지',L10:'총괄생산계획'};
 const UNAME=Object.fromEntries(UN);
+// units are drawn in proportion to their slide pages (L02 pp2–5 … L10 pp117–143)
+const PG={L02:4,L03:4,L04:21,L05:5,L06:12,L07:24,L08:16,L09:29,L10:27};
+const wpick=a=>{let t=a.reduce((s,u)=>s+(PG[u]||1),0)*Math.random();for(const u of a){t-=PG[u]||1;if(t<0)return u}return a[a.length-1]};
 const KEY='ie216drill.v1',PKEY='ie216drill.pref';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-let st={stats:{},wrong:[],n:0,c:0,streak:0};
+let st={stats:{},wrong:[],n:0,c:0,streak:0,seen:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.stats)st=Object.assign(st,s)}catch(e){}
+st.seen=st.seen||{};
 let showKo=false;try{showKo=localStorage.getItem(PKEY)==='ko'}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 let sel=new Set(UN.map(u=>u[0])),kind='all',BANK=[],recent=[],hist=[],idx=-1,queue=[];
@@ -246,11 +250,13 @@ $('kinds').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(
 
 /* ---------- building questions ---------- */
 function concept(u){
-  const pool=BANK.filter(q=>q.u===u);const f=pool.filter(q=>!recent.includes(q.id));
-  return conceptObj(pick(f.length?f:pool));
+  // least-shown first: every question in the unit comes up before any repeats
+  const pool=BANK.filter(q=>q.u===u);let f=pool.filter(q=>!recent.includes(q.id));if(!f.length)f=pool;
+  const m=Math.min(...f.map(q=>st.seen[q.id]||0));
+  return conceptObj(pick(f.filter(q=>(st.seen[q.id]||0)===m)));
 }
 function conceptObj(q){
-  recent.push(q.id);if(recent.length>80)recent.shift();
+  recent.push(q.id);if(recent.length>80)recent.shift();st.seen[q.id]=(st.seen[q.id]||0)+1;save();
   const o={kind:'concept',u:q.u,id:q.id,q:esc(q.q),qk:esc(q.qk),p:q.p,en:q.en,ko:q.ko,x:q.tb?q.x:esc(q.x),tbl:q.tb};
   if(q.t==='ox'){o.t='ox';o.a=q.a}else{const ord=shuffle([0,1,2,3]);o.t='mc';o.o=ord.map(i=>esc(q.o[i]));o.a=ord.indexOf(0)}
   return o;
@@ -268,7 +274,7 @@ function similar(q){
 function make(){
   let us=[...sel];
   if(kind==='calc'){const cu=us.filter(u=>calcUnits.has(u));if(cu.length)us=cu}
-  const u=pick(us);
+  const u=wpick(us);
   if(kind==='concept'||!calcUnits.has(u))return concept(u);
   if(kind==='calc')return calc(u);
   return Math.random()<0.4?calc(u):concept(u);
@@ -336,7 +342,7 @@ $('prev').onclick=()=>{if(idx>0){idx--;render();window.scrollTo({top:0})}};
 function drawStats(){
   $('cnt').textContent=`${st.n}문제 · 정답률 ${st.n?Math.round(st.c/st.n*100):0}%`;
   $('wc').textContent=st.wrong.length||'';
-  $('ssum').textContent=`푼 문제 ${st.n} · 맞힘 ${st.c} · 연속 정답 ${st.streak}`;
+  $('ssum').textContent=`푼 문제 ${st.n} · 맞힘 ${st.c} · 연속 정답 ${st.streak} · 개념 문제 ${BANK.filter(q=>st.seen[q.id]).length}/${BANK.length||'−'} 봄`;
   $('ustats').innerHTML=UN.map(([id])=>{const s=st.stats[id]||{n:0,c:0},r=s.n?s.c/s.n*100:0;return`<div class="ur num"><span>${id}</span><span class="tk"><i style="width:${r}%"></i></span><span class="v">${s.n?Math.round(r)+'% · '+s.n:'−'}</span></div>`}).join('');
   $('we').style.display=st.wrong.length?'none':'';
   $('wl').innerHTML=st.wrong.slice(0,60).map((w,i)=>`<li><button data-w="${i}"><small>${w.u} · ${w.kind==='calc'?'계산':TL[w.t]}</small>${String(w.q).replace(/<[^>]+>/g,'').slice(0,90)}</button></li>`).join('');
@@ -347,7 +353,7 @@ $('bWrong').onclick=()=>openSheet('w');$('bStat').onclick=()=>openSheet('s');$('
 $('wl').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=st.wrong[+b.dataset.w];if(!w)return;const q=JSON.parse(JSON.stringify(w));
   if(q.t==='mc'&&q.kind==='concept'){const ord=shuffle(q.o.map((_,i)=>i));const o=ord.map(i=>q.o[i]);q.a=ord.indexOf(q.a);q.o=o}
   closeSheet();push({q,review:true})});
-$('reset').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.c){st={stats:{},wrong:[],n:0,c:0,streak:0};save();drawStats();b.textContent='기록 전체 초기화';delete b.dataset.c}else{b.dataset.c=1;b.textContent='한 번 더 누르면 모든 기록이 지워집니다';setTimeout(()=>{if(b.dataset.c){delete b.dataset.c;b.textContent='기록 전체 초기화'}},3500)}});
+$('reset').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.c){st={stats:{},wrong:[],n:0,c:0,streak:0,seen:{}};save();drawStats();b.textContent='기록 전체 초기화';delete b.dataset.c}else{b.dataset.c=1;b.textContent='한 번 더 누르면 모든 기록이 지워집니다';setTimeout(()=>{if(b.dataset.c){delete b.dataset.c;b.textContent='기록 전체 초기화'}},3500)}});
 
 /* ---------- slide modal ---------- */
 let mp=1,lastF=null;
@@ -377,7 +383,7 @@ document.addEventListener('keydown',e=>{
 
 /* ---------- boot ---------- */
 drawUnits();drawStats();
-fetch('concepts.json').then(r=>r.json()).then(d=>{BANK=d;fresh()}).catch(()=>{kind='calc';fresh()});
+fetch('concepts.json').then(r=>r.json()).then(d=>{BANK=d;drawStats();fresh()}).catch(()=>{kind='calc';fresh()});
 }
 </script>
 </body>
