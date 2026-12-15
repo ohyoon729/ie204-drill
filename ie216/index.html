@@ -81,6 +81,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;font-size:14px}
 .meta .no{font-weight:700}
 .tag{background:var(--soft);border-radius:7px;padding:2px 8px;color:var(--mut);font-size:13px;white-space:nowrap}
+.tag.sim{background:var(--bsoft);color:var(--blue);font-weight:600}
+.simn{margin:10px 0 0;font-size:14px;color:var(--blue);font-weight:600}
 .res{margin-left:auto;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;white-space:nowrap}
 .res.ok{background:var(--oksoft);color:var(--ok)}.res.no{background:var(--nosoft);color:var(--no)}
 .qt{font-size:clamp(19px,2.4vw,23px);line-height:1.6;font-weight:500;margin:0 0 6px;text-wrap:pretty}
@@ -221,7 +223,7 @@ let st={stats:{},wrong:[],n:0,c:0,streak:0};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.stats)st=Object.assign(st,s)}catch(e){}
 let showKo=false;try{showKo=localStorage.getItem(PKEY)==='ko'}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
-let sel=new Set(UN.map(u=>u[0])),kind='all',BANK=[],recent=[],hist=[],idx=-1;
+let sel=new Set(UN.map(u=>u[0])),kind='all',BANK=[],recent=[],hist=[],idx=-1,queue=[];
 const calcUnits=new Set(GEN.map(g=>g.u));
 // old saved wrong items from the Korean version have no English text: drop them
 st.wrong=(st.wrong||[]).filter(w=>w.qk);
@@ -245,12 +247,24 @@ $('kinds').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(
 /* ---------- building questions ---------- */
 function concept(u){
   const pool=BANK.filter(q=>q.u===u);const f=pool.filter(q=>!recent.includes(q.id));
-  const q=pick(f.length?f:pool);recent.push(q.id);if(recent.length>80)recent.shift();
+  return conceptObj(pick(f.length?f:pool));
+}
+function conceptObj(q){
+  recent.push(q.id);if(recent.length>80)recent.shift();
   const o={kind:'concept',u:q.u,id:q.id,q:esc(q.q),qk:esc(q.qk),p:q.p,en:q.en,ko:q.ko,x:q.tb?q.x:esc(q.x),tbl:q.tb};
   if(q.t==='ox'){o.t='ox';o.a=q.a}else{const ord=shuffle([0,1,2,3]);o.t='mc';o.o=ord.map(i=>esc(q.o[i]));o.a=ord.indexOf(0)}
   return o;
 }
 function calc(u,g){g=g||pick(GEN.filter(x=>x.u===u));return Object.assign(g.f(),{kind:'calc',u:g.u,gen:g.s,p:g.p,id:'g'+Math.random().toString(36).slice(2,9)})}
+/* two similar questions after a wrong answer:
+   calc → same generator with new numbers; concept → same slide sentence, then same/nearest page in the unit */
+function similar(q){
+  if(q.kind==='calc'){const g=GEN.find(x=>x.s===q.gen&&x.u===q.u)||GEN.find(x=>x.s===q.gen);return g?[calc(null,g),calc(null,g)]:[]}
+  const base=BANK.find(x=>x.id===q.id),en=base?base.en:q.en;
+  const c=BANK.filter(x=>x.u===q.u&&x.id!==q.id).map(x=>({x,k:[en&&x.en===en?0:1,Math.abs(x.p-q.p),recent.includes(x.id)?1:0,Math.random()]}));
+  c.sort((a,b)=>{for(let i=0;i<4;i++)if(a.k[i]!==b.k[i])return a.k[i]-b.k[i];return 0});
+  return c.slice(0,2).map(o=>conceptObj(o.x));
+}
 function make(){
   let us=[...sel];
   if(kind==='calc'){const cu=us.filter(u=>calcUnits.has(u));if(cu.length)us=cu}
@@ -269,7 +283,7 @@ function render(){
   if(q.t==='ox')ans=`<div class="ox" role="radiogroup" aria-label="O 또는 X">${['O','X'].map((v,i)=>`<button class="opt" data-i="${i}">${v}</button>`).join('')}</div>`;
   else if(q.t==='mc')ans=`<div class="opts" role="radiogroup" aria-label="보기">${q.o.map((o,i)=>`<button class="opt" data-i="${i}"><span class="k">${'ABCD'[i]}</span><span class="t">${o}</span></button>`).join('')}</div>`;
   else ans=`<div class="numin"><input id="nin" inputmode="decimal" autocomplete="off" placeholder="답 입력" aria-label="답"><span class="u">${esc(q.unit||'')}</span><button class="cbtn" id="chk" disabled>확인</button></div><p class="hint">숫자만 입력하세요. 쉼표·단위·% 기호는 생략해도 됩니다.</p>`;
-  $('card').innerHTML=`<div class="meta"><span class="no num">${q.u} · p.${q.p}</span><span class="tag">${q.kind==='calc'?'계산 · ':''}${TL[q.t]}</span>${h.review?'<span class="tag">오답 다시 풀기</span>':''}<span id="res"></span></div>
+  $('card').innerHTML=`<div class="meta"><span class="no num">${q.u} · p.${q.p}</span><span class="tag">${q.kind==='calc'?'계산 · ':''}${TL[q.t]}</span>${h.review?'<span class="tag">오답 다시 풀기</span>':''}${h.sim?`<span class="tag sim">유사 문제 ${h.sim}/2</span>`:''}<span id="res"></span></div>
     <p class="qt" lang="en">${q.q}</p><button class="tr" id="tr">${showKo?'번역 접기':'번역 보기'}</button><p class="ko${showKo?' on':''}" id="ko">${q.qk}</p>
     ${tbl(q.tbl)}<div class="ans">${ans}</div><div id="fb"></div>`;
   $('tr').onclick=toggleKo;
@@ -295,6 +309,7 @@ function grade(choice){
   const s=st.stats[q.u]||(st.stats[q.u]={n:0,c:0});s.n++;if(h.ok)s.c++;
   if(!h.ok){st.wrong=st.wrong.filter(w=>w.id!==q.id);st.wrong.unshift(q);if(st.wrong.length>80)st.wrong.pop()}
   else if(h.review)st.wrong=st.wrong.filter(w=>w.id!==q.id);
+  if(!h.ok&&!queue.length){queue=similar(q).map((s,i)=>({q:s,sim:i+1}));h.queued=queue.length>0}
   save();drawStats();showResult();$('next').focus({preventScroll:true});
 }
 function showResult(){
@@ -307,13 +322,13 @@ function showResult(){
   const orig=q.kind==='concept'&&q.en?`<p class="orig"><span class="l">슬라이드 원문</span><i lang="en">“${esc(q.en)}”</i><span class="k2">${esc(q.ko)}</span></p>`:'';
   const src=q.kind==='concept'?`${q.u} ${UNAME[q.u]} · p.${q.p}`:`${q.u} ${UNAME[q.u]} · p.${q.p} · ${esc(q.gen)} 예제`;
   $('fb').innerHTML=`<div class="fb ${ok?'':'no'}"><h4>${ok?'정답':'오답'}</h4><div class="abox">정답 ${at}</div>
-    <p class="exp">${q.x}</p>${orig}
+    <p class="exp">${q.x}</p>${orig}${h.queued?'<p class="simn">다음 문제부터 유사 문제 2개가 이어서 나와요.</p>':''}
     <div class="srcr"><b>출처</b><button class="chipb" data-p="${q.p}">${src}</button>${q.kind==='calc'?'<button class="again" id="again">숫자 바꿔서 다시 ↻</button>':''}</div></div>`;
   const ag=$('again');if(ag)ag.onclick=()=>{const g=GEN.find(x=>x.s===q.gen);push({q:calc(null,g)})};
 }
 function push(h){hist=hist.slice(0,idx+1);hist.push(h);if(hist.length>200){hist.shift()}idx=hist.length-1;render();window.scrollTo({top:0})}
-function next(){if(idx<hist.length-1){idx++;render();window.scrollTo({top:0});return}push({q:make()})}
-function fresh(){push({q:make()})}
+function next(){if(idx<hist.length-1){idx++;render();window.scrollTo({top:0});return}push(queue.length?queue.shift():{q:make()})}
+function fresh(){queue=[];push({q:make()})}
 $('next').onclick=next;
 $('prev').onclick=()=>{if(idx>0){idx--;render();window.scrollTo({top:0})}};
 
