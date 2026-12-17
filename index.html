@@ -25,30 +25,41 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke
 </head>
 <body>
 <style>
-#bar{position:sticky;top:0;z-index:5;background:var(--bar);border-bottom:1px solid var(--line)}
-#bar div{display:flex;align-items:center;padding:0 max(12px,env(safe-area-inset-left,0px))}
-#bar div+div{border-top:1px solid #eeebe1;padding-block:2px}
-#bar button{display:flex;align-items:center;gap:7px;font-size:15px;border-radius:6px;padding:0 10px;white-space:nowrap}
-#docTitle{flex:1;border:0;background:none;outline:0;font-weight:600;min-height:44px;padding:0 8px;border-radius:6px;text-overflow:ellipsis}
+/* 유리: 가장자리는 맑고(::before) 안쪽은 뿌연(::after) 두 겹 + 테두리 빛(.shine) */
+.gl{isolation:isolate;border-radius:24px;box-shadow:0 10px 30px rgb(40 36 24/.14),0 1px 5px rgb(40 36 24/.1)}
+.gl::before,.gl::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none}
+.gl::before{z-index:-3;background:rgb(255 255 255/.2);-webkit-backdrop-filter:blur(1.2px) brightness(1.03);backdrop-filter:blur(1.2px) brightness(1.03);box-shadow:inset 2px 3px 6px rgb(255 255 255/.8),inset -2px -3px 7px rgb(60 54 36/.1)}
+.gl::after{z-index:-2;inset:6px;border-radius:18px;background:var(--pane);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 0 6px 3px var(--pane)}
+.shine{position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;padding:1.5px;background:conic-gradient(from var(--ang),rgb(0 0 0/.1) 0 8%,#fff 16%,rgb(0 0 0/.1) 30% 56%,#fff 66%,rgb(0 0 0/.1) 78%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.busy>.shine{animation:spin 1.3s linear infinite}
+@keyframes spin{to{--ang:570deg}}
+#bar,#stat{position:fixed;z-index:5;left:0;right:0;margin:auto;width:min(1000px,calc(100% - 20px))}
+#bar{top:10px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;padding:6px 10px}
+#bar div{display:flex;align-items:center}
+#bar div:last-of-type{justify-content:flex-end}
+#bar button,#stat button{border-radius:18px;transition:background .2s}
+#bar button{display:flex;align-items:center;gap:7px;font-size:15px;padding:0 11px;white-space:nowrap}
+#docTitle{width:100%;border:0;background:none;outline:0;font-weight:600;min-height:44px;padding:0 12px;border-radius:18px;text-overflow:ellipsis}
 #docTitle::placeholder{color:var(--ink);opacity:1}
-#docTitle:focus{background:var(--hover)}
-@media(hover:hover){#bar button:hover,#stat button:hover{background:var(--hover)}}
-#bar::after{content:'';position:absolute;left:0;bottom:-1px;height:2px;width:30%;background:var(--ink);opacity:0}
-#bar.busy::after{opacity:1;animation:run 1.2s ease-in-out infinite}
-@keyframes run{from{left:-30%}to{left:100%}}
+#docTitle:focus{background:rgb(255 255 255/.6)}
+@media(hover:hover){#bar button:hover,#stat button:hover{background:rgb(255 255 255/.75)}}
+.k{font-size:13px;line-height:1.35;color:#57544c;font-weight:400}
+#key{padding:0 6px 0 10px;white-space:nowrap}
+@media(max-width:900px){#bar{grid-template-columns:minmax(0,1fr) auto;border-radius:26px}#bar div:nth-of-type(1){grid-area:2/1/3/3}#key{display:none}}
+@media(pointer:coarse){#key{display:none}}
 </style>
-<header id="bar">
-<div><input id="docTitle" aria-label="문서 제목" placeholder="제목 없는 문서" maxlength="60" autocomplete="off">
-<button id="bUndo" type="button" aria-label="되돌리기" title="되돌리기"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3.5 3 7.5l4 4M3.5 7.5H12a4.5 4.5 0 0 1 0 9H8"/></svg></button>
+<header id="bar" class="gl"><i class="shine"></i>
+<input id="docTitle" aria-label="문서 제목" placeholder="제목 없는 문서" maxlength="60" autocomplete="off">
+<div role="toolbar" aria-label="글 도구">
+<button id="bFeel" type="button" aria-keyshortcuts="Alt+Enter"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7h12l-3-3M16.5 13h-12l3 3"/></svg>느낌 바꾸기</button>
+<button id="bEnd" type="button" aria-keyshortcuts="Alt+Enter"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 13h6M12.2 13h.1M14.7 13h.1M17.2 13h.1"/></svg>끝맺기</button>
+<button id="bCheck" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5"/><path d="m12.3 12.3 4.2 4.2"/></svg>살피기</button><span id="key" class="k"></span></div>
+<div><button id="bUndo" type="button" aria-label="되돌리기" title="되돌리기"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3.5 3 7.5l4 4M3.5 7.5H12a4.5 4.5 0 0 1 0 9H8"/></svg></button>
 <button id="bCopy" type="button">복사</button>
 <button id="bLog" type="button">고른 표현</button></div>
-<div role="toolbar" aria-label="글 도구">
-<button id="bFeel" type="button" title="Ctrl 또는 ⌘ + K"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7h12l-3-3M16.5 13h-12l3 3"/></svg>느낌 바꾸기</button>
-<button id="bEnd" type="button" title="Ctrl 또는 ⌘ + Enter"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 13h6M12.2 13h.1M14.7 13h.1M17.2 13h.1"/></svg>끝맺기</button>
-<button id="bCheck" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5"/><path d="m12.3 12.3 4.2 4.2"/></svg>살피기</button></div>
 </header>
 <style>
-.paper{min-height:calc(100vh - 94px);padding:32px 24px 340px;background:var(--desk)}
+.paper{min-height:100vh;padding:98px 24px 340px;background:var(--desk)}
 .sheet{max-width:794px;min-height:1080px;margin:auto;padding:84px 92px;background:var(--grain) var(--sheet);box-shadow:0 0 0 1px rgb(80 70 40/.1),0 2px 10px rgb(70 60 30/.1)}
 .note{font-size:14px;color:var(--soft);margin:0 0 10px}
 .ed{font:400 var(--size)/1.95 var(--face);outline:0;white-space:pre-wrap;caret-color:var(--ink);min-height:12em}
@@ -58,7 +69,8 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke
 @keyframes swap{0%{opacity:0;filter:blur(6px)}100%{opacity:1;filter:blur(0)}}
 .flag:not(.target){text-decoration:underline wavy #c4302b 1.2px;text-underline-offset:.3em;cursor:pointer}
 .ghost{color:#77736a;animation:swap .5s cubic-bezier(.2,.9,.3,1)}
-@media(max-width:700px){.paper{padding:0;background:var(--sheet)}.sheet{min-height:calc(100vh - 94px);padding:26px 22px 400px;box-shadow:none}}
+@media(max-width:900px){.paper{padding-top:138px}}
+@media(max-width:700px){.paper{padding:0;background:var(--sheet)}.sheet{min-height:100vh;padding:136px 22px 420px;box-shadow:none}}
 </style>
 <main id="stage" style="position:relative">
 <div id="paper" class="paper"><div class="sheet">
@@ -67,13 +79,10 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke
 </div></div>
 <style>
 #glass{position:absolute;z-index:3;width:min(366px,calc(100% - 24px));border-radius:26px;isolation:isolate;box-shadow:0 18px 44px rgb(40 36 24/.2),0 2px 8px rgb(40 36 24/.12);transition:left .45s cubic-bezier(.3,1.3,.4,1),top .45s cubic-bezier(.3,1.3,.4,1)}
-#rim,#core,#shine{position:absolute;inset:0;border-radius:26px;pointer-events:none}
+#rim,#core{position:absolute;inset:0;border-radius:26px;pointer-events:none}
 #rim{overflow:hidden;background:var(--sheet);z-index:-3}
 #core{inset:8px;border-radius:19px;z-index:-2;background:var(--pane);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 0 8px 3px var(--pane)}
-#shine{z-index:-1;padding:1.5px;background:conic-gradient(from var(--ang),rgb(0 0 0/.1) 0 8%,#fff 16%,rgb(0 0 0/.1) 30% 56%,#fff 66%,rgb(0 0 0/.1) 78%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 #glass::after{content:'';position:absolute;inset:0;border-radius:26px;pointer-events:none;box-shadow:inset 2px 3px 6px rgb(255 255 255/.8),inset -2px -3px 7px rgb(60 54 36/.1)}
-.busy #shine{animation:spin 1.3s linear infinite}
-@keyframes spin{to{--ang:570deg}}
 #gbody{padding:16px;display:grid;gap:10px}
 #gbody form{display:flex;gap:6px;background:rgb(255 255 255/.72);border-radius:22px;padding:2px 2px 2px 14px;box-shadow:0 0 0 1px rgb(0 0 0/.08)}
 #gbody input{flex:1;border:0;background:none;outline:0;min-height:44px;font-size:16px}
@@ -93,26 +102,29 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke
 @media(hover:hover){#gbody .opt:hover{background:rgb(255 255 255/.6)}}
 @keyframes rise{from{opacity:0;transform:translateY(6px)}}
 .why{margin:0;padding:2px 6px;font-size:15px;line-height:1.5}
-.foot{display:flex;justify-content:flex-end;gap:4px;flex-wrap:wrap}
+.foot{display:flex;justify-content:flex-end;align-items:center;gap:4px}
+.foot .k{margin:0 auto 0 0;padding-left:6px;white-space:pre-line}.foot button{flex:none}
 .log{margin:0;padding:0 6px;list-style:none;display:grid;gap:8px;max-height:300px;overflow:auto}
 .log li{font:17px/1.4 var(--face)}.log small{display:block;font:14px/1.4 var(--sans);color:#3d3a33}
-#drop{position:absolute;z-index:2;font-size:15px;font-weight:500;border-radius:22px;padding:0 16px;background:rgb(255 255 255/.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:inset 0 0 0 1px rgb(255 255 255/.9),0 0 0 .5px rgb(0 0 0/.2),0 6px 18px rgb(40 36 24/.18);animation:drip .4s cubic-bezier(.25,1.3,.4,1)}
+#drop .k{margin-left:7px}
+#drop{position:absolute;z-index:2;font-size:15px;font-weight:500;border-radius:22px;padding:0 16px;animation:drip .4s cubic-bezier(.25,1.3,.4,1)}
 @keyframes drip{from{opacity:0;transform:translateY(-10px) scale(.6,.8)}}
 </style>
-<section id="glass" role="dialog" aria-label="표현 제안" hidden><div id="rim" aria-hidden="true" inert></div><div id="core"></div><div id="shine"></div><div id="gbody"></div></section>
-<button id="drop" type="button" hidden></button>
+<section id="glass" role="dialog" aria-label="표현 제안" hidden><div id="rim" aria-hidden="true" inert></div><div id="core"></div><i class="shine"></i><div id="gbody"></div></section>
+<button id="drop" class="gl" type="button" hidden></button>
 </main>
 <style>
-#stat{position:fixed;z-index:5;inset:auto 0 0;display:flex;align-items:center;background:var(--bar);border-top:1px solid var(--line);font-size:14px;padding:0 12px env(safe-area-inset-bottom,0px)}
-#stat p{flex:1;margin:0;padding:0 8px;color:#3d3a33}
-#stat button{border-radius:6px;min-width:44px}
+#stat{bottom:max(10px,env(safe-area-inset-bottom,0px));display:flex;align-items:center;font-size:14px;padding:3px 10px;border-radius:25px}
+#stat::after{border-radius:19px}
+#stat p{flex:1;margin:0;padding:0 12px;color:#33302a}
+#stat button{min-width:44px}
 #stat output{min-width:22px;text-align:center}
-#say{position:fixed;z-index:6;left:50%;bottom:62px;transform:translateX(-50%);padding:10px 16px;font-size:15px;width:max-content;max-width:calc(100% - 32px);text-align:center;background:var(--ink);color:#fff;border-radius:8px}
+#say{position:fixed;z-index:6;left:0;right:0;margin:auto;bottom:76px;padding:13px 20px;font-size:15px;font-weight:500;width:fit-content;max-width:calc(100% - 32px);text-align:center;border-radius:24px;animation:rise .35s cubic-bezier(.2,1,.4,1)}
 </style>
-<footer id="stat"><p id="count"></p>
+<footer id="stat" class="gl"><i class="shine"></i><p id="count"></p>
 <button id="bFace" type="button" title="글꼴 바꾸기">명조</button>
 <button id="bLess" type="button" aria-label="글자 작게">−</button><output id="pt" aria-label="글자 크기">18</output><button id="bMore" type="button" aria-label="글자 크게">+</button></footer>
-<div id="say" role="status" hidden></div>
+<div id="say" class="gl" role="status" hidden><i class="shine"></i><span></span></div>
 <script>
 {
 const $=s=>document.querySelector(s),root=document.documentElement;
@@ -137,12 +149,16 @@ let target=null,orig='',feel='',ghost=null,last=null,ac=null,at=null,timer=0,say
 let log=store.get('log',[]),kept=store.get('kept',[]);const flags=new WeakMap(),hist=[];
 const sampleP=window.claude?.use?window.claude.use('sample').catch(()=>null):Promise.resolve(null);
 
-const say=t=>{const s=$('#say');s.textContent=t;s.hidden=false;clearTimeout(sayT);sayT=setTimeout(()=>s.hidden=true,4200)};
+const say=t=>{const s=$('#say');s.lastChild.textContent=t;s.hidden=false;clearTimeout(sayT);sayT=setTimeout(()=>s.hidden=true,4200)};
 const text=mark=>{const c=ed.cloneNode(true);c.querySelectorAll('.ghost').forEach(g=>g.remove());c.querySelectorAll('br').forEach(b=>b.replaceWith('\n'));c.querySelectorAll('div,p').forEach(d=>d.prepend('\n'));
  if(mark){const t=c.querySelector('.target');if(t)t.textContent='【'+mark+'】'}return c.textContent};
 const count=()=>{const t=text().replace(/\n+$/,'');$('#count').textContent=`${[...t].length.toLocaleString()}자 (공백 제외 ${[...t.replace(/\s/g,'')].length.toLocaleString()})`};
+const fine=matchMedia('(pointer:fine)').matches,KEY=/Mac/.test(navigator.platform)?'⌥ Enter':'Alt+Enter';
+const hint=(...l)=>fine?el('p',{className:'k',textContent:l.join('\n')}):'';
+let step=null;
+const cycle=list=>{const b=[...list.children];if(!b.length)return false;b[(b.findIndex(x=>x.getAttribute('aria-pressed')==='true')+1)%b.length].click();return true};
 const snap=()=>{const t=text();if(t!==hist.at(-1))hist.push(t);if(hist.length>80)hist.shift();store.set('draft',t);count()};
-const unwrap=s=>{if(s.isConnected){s.replaceWith(document.createTextNode(s.textContent));ed.normalize()}};
+const unwrap=s=>{if(s.isConnected){s.before(document.createTextNode(s.textContent));s.remove();ed.normalize()}};
 
 const refract=()=>{if(glass.hidden)return;const c=paper.cloneNode(true),x=at.x,y=at.y,w=glass.offsetWidth,h=glass.offsetHeight;
  c.removeAttribute('id');c.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));c.querySelectorAll('[contenteditable]').forEach(e=>{for(const a of['contenteditable','role','aria-label','aria-multiline'])e.removeAttribute(a)});
@@ -156,13 +172,15 @@ const show=(node,...kids)=>{const fresh=glass.hidden;drop.hidden=true;at={node};
  if(fresh){if(!still.matches){glass.animate([{transform:'translateY(-26px) scale(.22,.1)',opacity:0},{transform:'translateY(3px) scale(1.03,1.02)',opacity:1,offset:.62},{transform:'none',opacity:1}],{duration:520,easing:'cubic-bezier(.2,.8,.3,1)'});
   glass.animate([{'--ang':'60deg'},{'--ang':'210deg'}],{duration:1100,easing:'ease-out'});gb.animate([{opacity:0},{opacity:0,offset:.35},{opacity:1}],{duration:460})}
   glass.style.transformOrigin=at.ox+'px 0';requestAnimationFrame(()=>glass.style.transition='')}
- const b=glass.getBoundingClientRect(),over=b.bottom-(innerHeight-60);if(over>0&&!at.quiet)scrollBy({top:Math.min(over,b.top-bar.offsetHeight-64),behavior:still.matches?'auto':'smooth'})};
-const hide=()=>{ac?.abort();if(glass.hidden)return;glass.hidden=true;glass.classList.remove('busy');rim.replaceChildren()};
+ const b=glass.getBoundingClientRect(),over=b.bottom-(innerHeight-72);if(over>0&&!at.quiet)scrollBy({top:Math.min(over,b.top-bar.getBoundingClientRect().bottom-54),behavior:still.matches?'auto':'smooth'})};
+const hide=()=>{ac?.abort();step=null;if(glass.hidden)return;glass.hidden=true;glass.classList.remove('busy');rim.replaceChildren()};
 const finish=keep=>{if(target){const s=target;target=null;if(!keep)s.textContent=orig;const b=s.textContent;s.classList.remove('target');
   if(b!==orig){log=[{a:orig,b,f:feel},...log].slice(0,40);store.set('log',log)}
   if(!(s.classList.contains('flag')&&b===orig))unwrap(s);snap()}
  if(ghost){ghost.remove();ghost=null;ed.normalize()}hide()};
 
+const caretTo=r=>{ed.focus({preventScroll:true});const q=getSelection();q.removeAllRanges();q.addRange(r)};
+const done=keep=>{let r=null;if(target){r=document.createRange();r.setStartAfter(target);r.collapse(true)}finish(keep);if(r&&fine)caretTo(r)};
 const why={none:'이 사이트에는 아직 AI가 연결되지 않아서, 예문에서만 제안을 볼 수 있어요.',not_granted:'AI 사용을 허용해야 추천을 받을 수 있어요.',rate_limited:'요청이 많았어요. 잠시 뒤에 다시 눌러 주세요.'};
 const ask=async(p,tier,box,demo)=>{ac?.abort();const me=ac=new AbortController();box.classList.add('busy');
  try{const s=await sampleP;if(me.signal.aborted)return null;if(!s){if(!demo)throw{code:'none'};await new Promise(f=>setTimeout(f,350));return me.signal.aborted?null:demo}const v=await s.json(p,{modelTier:tier,signal:me.signal,cache:false});return me.signal.aborted?null:v}
@@ -197,12 +215,14 @@ ${taste()}${DATA}<글>${around(text(orig))}</글>
 JSON만 답한다: {"options":[{"t":"후보","why":"달라지는 점","color":""}]}`,'default',glass,orig==='붉은'&&text().includes('차를 타고 도시를 달렸다')&&DEMO.feel[f]&&{options:DEMO.feel[f]});
   if(!v||target!==s)return;const o=clean(v.options);o.length?options(list,o):say('맞는 표현을 찾지 못했어요. 느낌을 조금 더 풀어 써 주세요.')};
  const form=el('form',{onsubmit:e=>{e.preventDefault();run(inp.value)}},inp,el('button',{className:'go',textContent:'찾기'}));
- show(s,form,el('div',{className:'quick'},...QUICK.map(q=>btn(q,()=>run(q)))),list,el('div',{className:'foot'},btn('원래대로',()=>finish(false)),btn('넣기',()=>finish(true),'go')));
+ show(s,form,el('div',{className:'quick'},...QUICK.map(q=>btn(q,()=>run(q)))),list,el('div',{className:'foot'},hint(KEY+' 다음','Enter 넣기'),btn('원래대로',()=>done(false)),btn('넣기',()=>done(true),'go')));
+ step=()=>{const v=inp.value.trim();if(!v)inp.focus();else if(v!==feel||!cycle(list))run(v)};
+ inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.altKey&&!e.isComposing&&inp.value.trim()===feel&&list.querySelector('[aria-pressed=true]')){e.preventDefault();done(true)}});
  if(preset)options(list,START);else if(matchMedia('(pointer:fine)').matches)inp.focus({preventScroll:true})};
 const finishSoft=()=>{if(target||ghost||!glass.hidden)finish(true)};
 
 const openFlag=s=>{const f=flags.get(s);if(!f||target===s)return;finishSoft();if(!s.isConnected)return;snap();target=s;orig=s.textContent;feel='앞뒤 맞추기';s.classList.add('target');
- const list=el('div',{className:'opts'});show(s,el('p',{className:'why',textContent:f.why}),list,el('div',{className:'foot'},btn('의도한 거예요',()=>{kept=[orig,...kept].slice(0,30);store.set('kept',kept);s.classList.remove('flag');finish(false)}),btn('넣기',()=>finish(true),'go')));options(list,f.fixes)};
+ const list=el('div',{className:'opts'});show(s,el('p',{className:'why',textContent:f.why}),list,el('div',{className:'foot'},hint(KEY+' 다음','Enter 넣기'),btn('의도한 거예요',()=>{kept=[orig,...kept].slice(0,30);store.set('kept',kept);s.classList.remove('flag');done(false)}),btn('넣기',()=>done(true),'go')));options(list,f.fixes);step=()=>cycle(list)};
 const flag=(q,d)=>{const w=document.createTreeWalker(ed,4);let n;while(n=w.nextNode()){if(n.parentNode.closest('.flag,.ghost'))continue;const i=n.data.indexOf(q);if(i<0)continue;const r=document.createRange();r.setStart(n,i);r.setEnd(n,i+q.length);const s=el('span',{className:'flag'});r.surroundContents(s);flags.set(s,d);return true}return false};
 const check=async()=>{finishSoft();const t=text();if(t.trim().length<10){say('조금 더 쓴 다음에 살펴볼게요.');return}
  ed.querySelectorAll('.flag').forEach(unwrap);
@@ -219,7 +239,8 @@ JSON만 답한다: {"flags":[{"quote":"","why":"","fixes":[{"t":"","why":""}]}]}
 
 const openEnd=async()=>{let r=last&&ed.contains(last.endContainer)&&!last.endContainer.parentNode?.closest?.('.target')?last.cloneRange():null;const had=!!r;finishSoft();if(!r||!ed.contains(r.endContainer)){r=document.createRange();r.selectNodeContents(ed)}r.collapse(false);
  const p=document.createRange();p.selectNodeContents(ed);p.setEnd(r.endContainer,r.endOffset);let before=p.toString();
- if(!before.trim()||/[.!?…"”’]\s*$/.test(before)){if(had){r.selectNodeContents(ed);r.collapse(false);before=ed.textContent}if(!before.trim()||/[.!?…"”’]\s*$/.test(before)){say('쓰던 문장이 없어요. 다음 문장을 시작하면 끝맺음을 도울게요.');return}}
+ const z=document.createRange();z.selectNodeContents(ed);z.setStart(r.endContainer,r.endOffset);const mid=z.toString().split('\n')[0].trim();
+ if(mid||!before.trim()||/[.!?…"”’]\s*$/.test(before)){if(had){r.selectNodeContents(ed);r.collapse(false);before=ed.textContent}if(!before.trim()||/[.!?…"”’]\s*$/.test(before)){say('쓰던 문장이 없어요. 다음 문장을 시작하면 끝맺음을 도울게요.');return}}
  snap();const g=ghost=el('span',{className:'ghost',textContent:' …'});g.contentEditable='false';r.insertNode(g);
  const w=el('p',{className:'why',textContent:'끝맺음을 찾고 있어요.'});show(g,w);
  const v=await ask(`너는 작가가 쓰다 멈춘 문장의 끝맺음만 돕는 한국어 편집자다. 다음 문장은 절대 쓰지 않는다.
@@ -231,20 +252,39 @@ ${taste()}${DATA}<글>${before.slice(-1500)}</글>
 JSON만 답한다: {"endings":[{"t":"","why":""}]}`,'quick',glass,/나는 그 노래를 끝까지 들으려고 한 블록을 더\s*$/.test(before)&&DEMO.end);
  if(ghost!==g)return;const o=clean(v?.endings);if(!o.length){finish(false);return}let i=0;
  const draw=()=>{g.textContent=o[i].t;g.style.animation='none';void g.offsetWidth;g.style.animation='';w.textContent=o[i].why;place()};
- gb.append(el('div',{className:'foot'},btn('다른 끝맺음',()=>{i=(i+1)%o.length;draw()}),btn('받기',accept,'go')));draw()};
+ step=()=>{i=(i+1)%o.length;draw()};gb.append(el('div',{className:'foot'},hint(KEY+' 다음','Tab 받기'),btn('다른 끝맺음',()=>step()),btn('받기',accept,'go')));draw()};
 const accept=()=>{if(!ghost||glass.classList.contains('busy'))return;const n=document.createTextNode(ghost.textContent);ghost.replaceWith(n);ghost=null;hide();const r=document.createRange();r.setStartAfter(n);r.collapse(true);ed.focus({preventScroll:true});const s=getSelection();s.removeAllRanges();s.addRange(r);snap()};
 
 const openLog=()=>{finishSoft();const list=log.length?el('ul',{className:'log'},...log.map(l=>el('li',{},`${l.a} → ${l.b}`,el('small',{textContent:l.f||''})))):'';
  show($('#bLog'),el('p',{className:'why',textContent:log.length?'다음 추천에 이 감각을 반영해요. 이 기기에만 저장돼요.':'표현을 골라 넣으면 여기에 쌓이고, 다음 추천에 반영돼요.'}),list,el('div',{className:'foot'},...(log.length?[btn('모두 지우기',()=>{log=[];store.set('log',log);openLog()})]:[]),btn('닫기',hide,'go')))};
 const undo=()=>{finish(false);const t=text();if(t===hist.at(-1))hist.pop();if(!hist.length){hist.push(t);say('더 되돌릴 것이 없어요.');return}ed.textContent=hist.at(-1);store.set('draft',hist.at(-1));count()};
 
-const droplet=(label,fn,rect)=>{if(!rect||!glass.hidden)return;const S=stage.getBoundingClientRect();drop.textContent=label;drop.onclick=()=>{drop.hidden=true;fn()};drop.hidden=false;drop.style.left=Math.max(12,Math.min(rect.right-S.left-20,S.width-drop.offsetWidth-12))+'px';drop.style.top=rect.bottom-S.top+10+'px'};
+const droplet=(label,fn,rect)=>{if(!rect||!glass.hidden)return;const S=stage.getBoundingClientRect();drop.replaceChildren(el('i',{className:'shine'}),label,fine?el('span',{className:'k',textContent:KEY}):'');drop.onclick=()=>{drop.hidden=true;fn()};drop.hidden=false;drop.style.left=Math.max(12,Math.min(rect.right-S.left-20,S.width-drop.offsetWidth-12))+'px';drop.style.top=rect.bottom-S.top+10+'px'};
 const caret=()=>{if(!last?.collapsed)return null;const n=last.endContainer;if(n.nodeType!==3||!last.endOffset)return null;const r=document.createRange();r.setStart(n,last.endOffset-1);r.setEnd(n,last.endOffset);return r.getBoundingClientRect()};
 let selT=0;
 document.addEventListener('selectionchange',()=>{const s=getSelection();if(!s.rangeCount||!ed.contains(s.anchorNode))return;last=s.getRangeAt(0).cloneRange();clearTimeout(selT);
  if(last.collapsed){if(drop.dataset.k==='sel')drop.hidden=true;return}
  selT=setTimeout(()=>{if(last&&!last.collapsed&&take(last)){const rs=last.getClientRects();drop.dataset.k='sel';droplet('느낌 바꾸기',()=>openFeel(last),rs[rs.length-1])}},260)});
-ed.addEventListener('compositionstart',()=>composing=true);ed.addEventListener('compositionend',()=>composing=false);
+document.addEventListener('compositionstart',()=>composing=true);document.addEventListener('compositionend',()=>composing=false);
+// Alt+Enter 하나로: 창이 떠 있으면 다음 제안, 낱말이면 느낌 바꾸기, 쓰다 멈춘 문장이면 끝맺기
+const smart=()=>{
+ if(!glass.hidden){if(!glass.classList.contains('busy')){if(step)step();else hide()}return}
+ const s=getSelection();if(s.rangeCount&&ed.contains(s.anchorNode))last=s.getRangeAt(0).cloneRange();
+ if(!last||!ed.contains(last.endContainer)){openEnd();return}
+ if(!last.collapsed){openFeel(last);return}
+ const n=last.endContainer,f=(n.nodeType===1?n:n.parentNode).closest('.flag');if(f&&flags.has(f)){openFlag(f);return}
+ const a=document.createRange(),z=document.createRange();a.selectNodeContents(ed);a.setEnd(n,last.endOffset);z.selectNodeContents(ed);z.setStart(n,last.endOffset);
+ const p=a.toString().split('\n').pop();
+ if(p.trim()&&!/[.!?…"”’]\s*$/.test(p)&&!z.toString().split('\n')[0].trim())openEnd();
+ else if(take(last))openFeel(last);
+ else say('바꿀 낱말 위나, 쓰다 멈춘 문장 끝에서 눌러 주세요.')};
+let altAt=-1e4,pend=false;
+document.addEventListener('keydown',e=>{if(!e.altKey||e.ctrlKey||e.metaKey||!(/Enter$/.test(e.code)||e.key==='Enter'))return;
+ e.preventDefault();e.stopImmediatePropagation();altAt=performance.now();if(e.repeat||pend)return;if(!composing){smart();return}
+ pend=true;setTimeout(()=>{if(composing){const a=document.activeElement,q=getSelection(),r=a===ed&&q.rangeCount?q.getRangeAt(0).cloneRange():null;a.blur();composing=false;if(r){r.collapse(false);caretTo(r)}else a.focus({preventScroll:true})}
+  setTimeout(()=>{pend=false;smart()},30)},40)},true);
+document.addEventListener('beforeinput',e=>{if(performance.now()-altAt<250&&/^insert(LineBreak|Paragraph)$/.test(e.inputType)){e.preventDefault();e.stopImmediatePropagation()}},true);
+$('#key').textContent=KEY+'로 바로 제안 받기';
 ed.addEventListener('beforeinput',()=>{if(target||ghost||!glass.hidden)finish(true)});
 ed.addEventListener('input',()=>{$('#note').hidden=true;count();drop.hidden=true;clearTimeout(timer);ed.querySelectorAll('.flag').forEach(f=>{const d=flags.get(f);if(d){d.q??=f.textContent;if(d.q!==f.textContent)f.className=''}});
  timer=setTimeout(()=>{snap();const p=last?.collapsed&&last.endContainer.nodeType===3?last.endContainer.data.slice(0,last.endOffset):'',rest=last?.endContainer?.data?.slice(last.endOffset)||'';
@@ -259,7 +299,8 @@ const look=()=>{root.style.setProperty('--face',`var(--${face})`);root.style.set
 $('#bFace').onclick=()=>{face=face==='serif'?'sans':'serif';look()};$('#bLess').onclick=()=>{size=Math.max(14,size-1);look()};$('#bMore').onclick=()=>{size=Math.min(30,size+1);look()};
 const ttl=$('#docTitle');ttl.value=store.get('title','');ttl.oninput=()=>store.set('title',ttl.value);
 document.addEventListener('keydown',e=>{if(e.isComposing)return;const m=e.metaKey||e.ctrlKey;
- if(e.key==='Escape'){if(!glass.hidden){e.preventDefault();finish(false)}}
+ if(e.key==='Escape'){if(!glass.hidden){e.preventDefault();done(false)}}
+ else if(e.key==='Enter'&&!m&&!e.shiftKey&&target&&!glass.contains(document.activeElement)){e.preventDefault();done(true)}
  else if(m&&e.key.toLowerCase()==='k'){e.preventDefault();openFeel(last)}
  else if(m&&e.key==='Enter'){e.preventDefault();openEnd()}
  else if(e.key==='Tab'&&ghost&&!glass.contains(document.activeElement)){e.preventDefault();accept()}});
